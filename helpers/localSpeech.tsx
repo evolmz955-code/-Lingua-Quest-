@@ -51,7 +51,7 @@ function chooseSpanishVoice(
 /**
  * The model is deliberately opt-in: it downloads approximately 126 MB the
  * first time. Text synthesis then runs locally, with no per-play API charge.
- * The bundled Spanish voice is Lola (es-ES, female).
+ * Spanish (es-ES) voice IDs: Lola (default) and Alba.
  */
 export function isNaturalSpanishVoiceEnabled(): boolean {
   if (typeof window === "undefined") return false;
