@@ -219,7 +219,7 @@ export default function StoryLibrary({ soundEnabled, uiLanguage = "fa" }: Props)
       try {
         await speakLocalSpanish(selectedStory.sentences[index].es, rate, narratorVoice);
       } catch {
-        if (runId.current === run) { setPlaying(false); setPaused(false); setNotice("صدای اسپانیایی در دسترس نیست؛ در تنظیمات دستگاه یک صدای es-ES فعال کن."); }
+        if (runId.current === run) { setPlaying(false); setPaused(false); setNotice(narratorVoice === "female" && isNaturalSpanishVoiceEnabled() ? "صدای طبیعی Lola پخش نشد؛ تنظیمات صدا را بررسی کن یا صدای دستگاه را فعال کن." : "صدای اسپانیایی در دسترس نیست؛ در تنظیمات دستگاه یک صدای es-ES فعال کن."); }
         return;
       }
       if (runId.current === run) void speakNext(index + 1);
