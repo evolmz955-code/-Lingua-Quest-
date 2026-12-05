@@ -97,6 +97,23 @@ export interface AgentPendingApprovals {
   toolName: string;
 }
 
+export interface ChatConversations {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  status: Generated<string>;
+  title: string | null;
+  updatedAt: Generated<Timestamp>;
+  userId: number;
+}
+
+export interface ChatMessages {
+  conversationId: number;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  sender: "user" | "assistant";
+  text: string;
+}
+
 export interface ConversationMemoryReads {
   conversationId: number;
   id: Generated<number>;
@@ -172,6 +189,8 @@ export interface UserVocabulary {
 }
 
 export interface DB {
+  chatConversations: ChatConversations;
+  chatMessages: ChatMessages;
   agentConversations: AgentConversations;
   agentMemories: AgentMemories;
   agentMessageQueue: AgentMessageQueue;
