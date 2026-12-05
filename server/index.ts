@@ -166,6 +166,8 @@ function bridge(handler: WebHandler) {
       });
       const cookie = webResponse.headers.get("set-cookie");
       if (cookie) response.setHeader("Set-Cookie", cookie);
+      // Never cache authenticated or user-specific API responses.
+      response.setHeader("Cache-Control", "no-store");
       const bytes = Buffer.from(await webResponse.arrayBuffer());
       response.status(webResponse.status).send(bytes);
     } catch (error) {
@@ -182,8 +184,10 @@ function bridge(handler: WebHandler) {
 app.get("/healthz", async (_request, response) => {
   try {
     await sql`SELECT 1`.execute(db);
+    response.setHeader("Cache-Control", "no-store");
     response.status(200).json({ status: "ok", database: "reachable" });
   } catch {
+    response.setHeader("Cache-Control", "no-store");
     response.status(503).json({ status: "degraded", database: "unavailable" });
   }
 });
