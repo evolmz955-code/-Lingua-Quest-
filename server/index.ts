@@ -10,6 +10,8 @@ import { handle as session } from "../endpoints/auth/session_GET";
 import { handle as logout } from "../endpoints/auth/logout_POST";
 import { handle as getVocabulary } from "../endpoints/vocabulary_GET";
 import { handle as postVocabulary } from "../endpoints/vocabulary_POST";
+import { handle as requestPasswordReset } from "../endpoints/auth/request_password_reset_POST";
+import { handle as resetPassword } from "../endpoints/auth/reset_password_POST";
 
 type WebHandler = (request: Request) => Promise<Response>;
 
@@ -92,6 +94,8 @@ app.post("/_api/auth/login_with_password", bridge(login));
 app.post("/_api/auth/register_with_password", bridge(register));
 app.post("/_api/auth/logout", bridge(logout));
 app.post("/_api/vocabulary", bridge(postVocabulary));
+app.post("/_api/auth/request_password_reset", bridge(requestPasswordReset));
+app.post("/_api/auth/reset_password", bridge(resetPassword));
 
 app.use("/_api", (_request, response) => {
   response.status(501).json({
