@@ -79,7 +79,7 @@ export default function InteractiveSpanishText({
         <span className={styles.lookup} role="status" aria-live="polite">
           <span className={styles.lookupHead}><Languages size={14}/><b dir="ltr">{activeWord}</b></span>
           {status === "loading" && <span className={styles.message}><LoaderCircle size={13} className={styles.spin}/> در حال ترجمه...</span>}
-          {status === "error" && <span className={styles.error}>{error}</span>}
+          {status === "error" && <span className={styles.error}>{error}{!canTranslate && <> <a href="/login">ورود یا ساخت حساب</a></>}</span>}
           {(status === "ready" || status === "saving" || status === "saved") && <>
             <span className={styles.meaning} dir="rtl">{translation}</span>
             {status === "saved"
