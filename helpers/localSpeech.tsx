@@ -176,14 +176,13 @@ export async function speakLocalSpanish(
   if (!clean) return null;
   await stopLocalSpanish();
 
-  // Lola is the high-quality Castilian Spanish voice in the offline model.
-  // The model currently ships one Spanish female voice; male dialogue lines
-  // therefore continue using the selected es-ES device voice.
+  // Use the learner-selected offline Spanish voice for female lines.
+  // Male dialogue lines continue using the selected es-ES device voice.
   if (isNaturalSpanishVoiceEnabled() && gender === "female") {
     try {
       await prepareNaturalSpanishVoice();
       await playNeuralSpanish(clean, rate);
-      return "Lola · PocketTTS · es-ES";
+      return `${getNaturalSpanishVoiceId() === "lola" ? "Lola" : "Alba"} · PocketTTS · es-ES`;
     } catch (error) {
       // A device voice remains available if the neural model cannot initialize.
       console.warn("PocketTTS unavailable; using device speech:", error);
