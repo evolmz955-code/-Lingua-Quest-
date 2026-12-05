@@ -12,6 +12,11 @@ import { handle as requestPasswordReset } from "../endpoints/auth/request_passwo
 import { handle as resetPassword } from "../endpoints/auth/reset_password_POST";
 import { handle as getVocabulary } from "../endpoints/vocabulary_GET";
 import { handle as postVocabulary } from "../endpoints/vocabulary_POST";
+import { handle as listChatConversations } from "../endpoints/chat/conversations_GET";
+import { handle as getChatHistory } from "../endpoints/chat/history_GET";
+import { handle as sendChatMessage } from "../endpoints/chat/send_POST";
+import { handle as translateText } from "../endpoints/language/translate_POST";
+import { handle as generateGrammarLesson } from "../endpoints/grammar/generate_POST";
 
 type WebHandler = (request: Request) => Promise<Response>;
 
@@ -89,6 +94,11 @@ app.post("/_api/auth/logout", bridge(logout));
 app.post("/_api/auth/request_password_reset", bridge(requestPasswordReset));
 app.post("/_api/auth/reset_password", bridge(resetPassword));
 app.post("/_api/vocabulary", bridge(postVocabulary));
+app.get("/_api/chat/conversations", bridge(listChatConversations));
+app.get("/_api/chat/history", bridge(getChatHistory));
+app.post("/_api/chat/send", bridge(sendChatMessage));
+app.post("/_api/language/translate", bridge(translateText));
+app.post("/_api/grammar/generate", bridge(generateGrammarLesson));
 
 app.use("/_api", (_request, response) => {
   response.status(501).json({
