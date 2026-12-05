@@ -7,7 +7,7 @@
 - Kept the original Floot project unchanged as the rollback/backup copy.
 
 ## Not yet complete
-1. **Static assets:** image and audio files are still hosted in Floot storage. They must be copied into this repository's `public/assets` folder and app URLs updated before this becomes a self-contained frontend.
+1. **Static asset verification:** 34 image, audio, and legacy speech assets have been copied to `public/_cdn/static/`, preserving the existing URL paths. Verify all app-used references and remove obsolete model scripts only after confirming they are unused.
 2. **Authentication and database:** the current server code expects Floot's PostgreSQL database, environment variables, cookie/session behavior, and server runtime. It is not safe to deploy those endpoints as-is.
 3. **AI features:** translation and grammar/chat endpoints call Floot AI. Replace these with a server-side provider adapter; never put API keys in browser code or commit secrets.
 4. **API runtime:** the client calls `/_api/*`. A standalone backend and routing layer must be selected and implemented before login, persistence, translation, and chat can work independently.
