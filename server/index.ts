@@ -48,9 +48,8 @@ function toWebRequest(request: ExpressRequest): Request {
   if (method !== "GET" && method !== "HEAD") {
     const body = request.body as Buffer | undefined;
     if (body && body.length > 0) {
-      const bodyBytes = new Uint8Array(body.length);
-      bodyBytes.set(body);
-      init.body = bodyBytes.buffer;
+      // The standalone handlers migrated here accept JSON or SuperJSON text.
+      init.body = body.toString("utf8");
     }
   }
 
