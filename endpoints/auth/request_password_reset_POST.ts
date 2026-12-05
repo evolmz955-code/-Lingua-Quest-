@@ -1,148 +1,102 @@
-import nodemailer from "nodemailer";
-import { db } from "../../helpers/db";
+import { createHmac, randomInt } from "node:crypto";
 import { sql } from "kysely";
-import { createHash, randomInt } from "node:crypto";
-import superjson from "superjson";
+import { db } from "../../helpers/db";
+import { sendResetEmail, isEmailConfigured } from "../../helpers/email";
 import { schema } from "./request_password_reset_POST.schema";
+import superjson from "superjson";
 
+const MAX_CODES_PER_HOUR = 5;
 const CODE_TTL_MINUTES = 15;
-const MAX_CODES_PER_HOUR = 3;
 
-class SmtpNotConfiguredError extends Error {
-  constructor() {
-    super("ارسال ایمیل بازیابی هنوز روی سرور تنظیم نشده است. لطفاً با پشتیبانی تماس بگیر.");
-    this.name = "SmtpNotConfiguredError";
-  }
+function makeCodeHash(userId: number, code: string): string {
+  const secret = process.env.JWT_SECRET || "";
+  return createHmac("sha256", secret).update(`${userId}:${code}`).digest("hex");
 }
 
-function escapeHtml(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;");
+function response(body: unknown, status = 200): Response {
+  return new Response(superjson.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  });
 }
 
-function hashResetCode(userId: number, code: string): string {
-  return createHash("sha256").update(`${userId}:${code}`).digest("hex");
-}
-
-function createMailTransport() {
-  const host = process.env.SMTP_HOST?.trim();
-  const port = Number(process.env.SMTP_PORT || 587);
-  const user = process.env.SMTP_USER?.trim();
-  const pass = process.env.SMTP_PASSWORD;
-  const from = process.env.MAIL_FROM?.trim();
-
-  if (!host || !from || !Number.isInteger(port) || port < 1 || port > 65535) {
-    throw new SmtpNotConfiguredError();
-  }
-  if ((user && !pass) || (!user && pass)) {
-    throw new SmtpNotConfiguredError();
-  }
-
-  return {
-    transporter: nodemailer.createTransport({
-      host,
-      port,
-      secure: port === 465,
-      requireTLS: port !== 465,
-      ...(user && pass ? { auth: { user, pass } } : {}),
-      connectionTimeout: 10_000,
-      greetingTimeout: 10_000,
-      socketTimeout: 20_000,
-    }),
-    from,
-  };
-}
-
-export async function handle(request: Request) {
+export async function handle(request: Request): Promise<Response> {
   try {
+    if (!isEmailConfigured()) {
+      return response({
+        message: "Password reset email is not configured on this server yet.",
+      }, 503);
+    }
+
     const input = schema.parse(superjson.parse(await request.text()));
-    const normalizedEmail = input.email.trim().toLowerCase();
-
-    // Check SMTP configuration before looking up an account, so this endpoint
-    // does not reveal whether a particular email address is registered.
-    const { transporter, from } = createMailTransport();
-
-    const user = await db
-      .selectFrom("users")
-      .select(["id", "email"])
-      .where(sql`LOWER(users.email)`, "=", normalizedEmail)
-      .orderBy("id")
+    const email = input.email.trim().toLowerCase();
+    const user = await db.selectFrom("users")
+      .select(["id", "email", "displayName"])
+      .where(sql`LOWER(email)`, "=", email)
+      .limit(1)
       .executeTakeFirst();
 
-    if (user) {
-      const now = new Date();
-      const recent = await db
-        .selectFrom("passwordResetCodes")
-        .select(db.fn.countAll<number>().as("count"))
+    // Do not reveal whether an email address has an account.
+    if (!user) return response({ ok: true });
+
+    const recent = await db.selectFrom("passwordResetCodes")
+      .select(eb => eb.fn.countAll<number>().as("count"))
+      .where("userId", "=", user.id)
+      .where("createdAt", ">=", new Date(Date.now() - 60 * 60 * 1000))
+      .executeTakeFirst();
+
+    if (Number(recent?.count || 0) >= MAX_CODES_PER_HOUR) {
+      return response({ message: "Too many reset requests. Please try again later." }, 429);
+    }
+
+    const code = randomInt(0, 100_000_000).toString().padStart(8, "0");
+    const now = new Date();
+    const expiresAt = new Date(now.getTime() + CODE_TTL_MINUTES * 60 * 1000);
+    const codeHash = makeCodeHash(Number(user.id), code);
+
+    const resetRow = await db.transaction().execute(async trx => {
+      // Only the most recently issued, unused code can be redeemed.
+      await trx.updateTable("passwordResetCodes")
+        .set({ usedAt: now })
         .where("userId", "=", user.id)
-        .where("createdAt", ">=", new Date(now.getTime() - 60 * 60 * 1000))
-        .executeTakeFirst();
+        .where("usedAt", "is", null)
+        .execute();
 
-      if (Number(recent?.count ?? 0) < MAX_CODES_PER_HOUR) {
-        const code = randomInt(0, 100_000_000).toString().padStart(8, "0");
-
-        const resetRow = await db.transaction().execute(async (trx) => {
-          await trx
-            .updateTable("passwordResetCodes")
-            .set({ usedAt: now })
-            .where("userId", "=", user.id)
-            .where("usedAt", "is", null)
-            .execute();
-
-          return trx
-            .insertInto("passwordResetCodes")
-            .values({
-              userId: user.id,
-              codeHash: hashResetCode(user.id, code),
-              expiresAt: new Date(now.getTime() + CODE_TTL_MINUTES * 60 * 1000),
-            })
-            .returning("id")
-            .executeTakeFirstOrThrow();
-        });
-
-        try {
-          await transporter.sendMail({
-            from,
-            to: user.email,
-            subject: "Your Lingua Quest password reset code",
-            text: `Your Lingua Quest password reset code is ${code}. It expires in ${CODE_TTL_MINUTES} minutes. If you did not ask to reset your password, ignore this email.`,
-            html: `<div style="font-family:Arial,sans-serif;line-height:1.6"><p>Your Lingua Quest password reset code is:</p><p style="font-size:30px;font-weight:700;letter-spacing:5px;font-family:monospace">${code}</p><p>This code expires in ${CODE_TTL_MINUTES} minutes. If you did not request a reset, ignore this email.</p></div>`,
-          });
-        } catch (mailError) {
-          await db
-            .updateTable("passwordResetCodes")
-            .set({ usedAt: new Date() })
-            .where("id", "=", resetRow.id)
-            .execute();
-          console.error("Password reset email delivery failed:", mailError);
-          return new Response(superjson.stringify({
-            message: "ایمیل بازیابی ارسال نشد. تنظیمات ایمیل سرور را بررسی کن یا با پشتیبانی تماس بگیر.",
-          }), {
-            status: 502,
-            headers: { "Content-Type": "application/json" },
-          });
-        }
-      }
-    }
-
-    // Same response whether or not an account exists.
-    return new Response(superjson.stringify({ ok: true }), {
-      headers: { "Content-Type": "application/json" },
+      return await trx.insertInto("passwordResetCodes")
+        .values({
+          userId: user.id,
+          codeHash,
+          expiresAt,
+          attempts: 0,
+          createdAt: now,
+          usedAt: null,
+        })
+        .returning("id")
+        .executeTakeFirstOrThrow();
     });
-  } catch (error: unknown) {
-    if (error instanceof SmtpNotConfiguredError) {
-      return new Response(superjson.stringify({ message: error.message }), {
-        status: 503,
-        headers: { "Content-Type": "application/json" },
+
+    try {
+      await sendResetEmail({
+        to: user.email,
+        displayName: user.displayName,
+        code,
+        expiresInMinutes: CODE_TTL_MINUTES,
       });
+    } catch (error) {
+      await db.deleteFrom("passwordResetCodes")
+        .where("id", "=", resetRow.id)
+        .execute();
+      console.error("Password reset email delivery failed:", error);
+      return response({
+        message: "The reset email could not be sent. Please try again later.",
+      }, 503);
     }
+
+    return response({ ok: true });
+  } catch (error) {
     console.error("Password reset request failed:", error);
-    return new Response(
-      superjson.stringify({ message: "Could not send a reset code" }),
-      { status: 400, headers: { "Content-Type": "application/json" } }
-    );
+    return response({
+      message: error instanceof Error ? error.message : "Could not request a password reset.",
+    }, 400);
   }
 }
