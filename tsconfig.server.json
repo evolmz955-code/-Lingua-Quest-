@@ -42,7 +42,7 @@
     "endpoints/chat/send_POST.ts",
     "endpoints/language/translate_POST.ts",
     "endpoints/grammar/generate_POST.ts",
-    "helpers/gemini.ts",
+    "helpers/gemini.tsx",
     "helpers/email.ts"
   ]
 }
