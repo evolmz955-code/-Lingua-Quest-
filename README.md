@@ -42,9 +42,13 @@ The original image/audio files are still in Floot storage. Their names, current 
 
 ### Standalone backend configuration
 
-Copy `.env.example` to `.env` on the server and set `DATABASE_URL`, a random `JWT_SECRET` of at least 32 characters, and GEMINI_API_KEY. Set GEMINI_MODEL if you want to use a different supported model. Add the SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`) if password reset by email is required. Never commit `.env` or its secrets. Create a fresh database and apply `migrations/001_core_schema.sql`; this migration creates empty tables and does not copy user data.
+Copy `.env.example` to `.env` on the server and set `DATABASE_URL`, a random `JWT_SECRET` of at least 32 characters, and GEMINI_API_KEY. Set GEMINI_MODEL if you want to use a different supported model. Add the SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`) if password reset by email is required. Never commit `.env` or its secrets. Create a fresh database and apply both migrations in order: `migrations/001_core_schema.sql` followed by `migrations/002_chat_tables.sql`. They create empty tables and do not copy any Floot user records or conversations.
 
 Run the app with `npm install`, `npm run build`, then `npm start`. For local development, `npm run dev` starts the API and Vite frontend together.
+
+### Docker deployment
+
+Build with `docker build -t lingua-quest .` and run with the environment variables configured in your hosting provider. The container listens on port `3001`; use `/healthz` as the health-check path. Database migrations must be applied once to the target PostgreSQL database before the first account or chat request.
 
 The Floot project remains the backup. Do not remove it until the independent version has been migrated, built, and tested.
 
