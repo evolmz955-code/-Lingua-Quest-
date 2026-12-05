@@ -122,24 +122,6 @@ export interface ConversationMemoryReads {
 }
 
 
-export interface ChatConversations {
-  createdAt: Generated<Timestamp>;
-  id: Generated<number>;
-  status: Generated<string>;
-  title: string | null;
-  updatedAt: Generated<Timestamp>;
-  userId: number;
-}
-
-export interface ChatMessages {
-  conversationId: number;
-  createdAt: Generated<Timestamp>;
-  id: Generated<number>;
-  role: string;
-  text: string;
-  userId: number;
-}
-
 export interface LoginAttempts {
   attemptedAt: Generated<Timestamp | null>;
   email: string;
