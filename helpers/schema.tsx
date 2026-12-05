@@ -216,8 +216,6 @@ export interface DB {
   agentMessages: AgentMessages;
   agentPendingApprovals: AgentPendingApprovals;
   conversationMemoryReads: ConversationMemoryReads;
-  chatConversations: ChatConversations;
-  chatMessages: ChatMessages;
   loginAttempts: LoginAttempts;
   passwordResetCodes: PasswordResetCodes;
   sessions: Sessions;
