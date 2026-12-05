@@ -61,3 +61,22 @@ The Floot project remains the backup. Do not remove it until the independent ver
 ## Android
 
 No standalone APK has been built from this repository. Android packaging and native plugin integration remain a later step after the web app and backend migration are verified.
+
+
+## Live preview in GitHub Codespaces
+
+This repository includes a ready-to-use Codespaces development environment.
+
+1. Open the repository on GitHub, select **Code → Codespaces → Create codespace on main**.
+2. Wait for the first setup to finish. Codespaces installs Node dependencies and starts a private PostgreSQL database, then applies the database migrations.
+3. In the Codespaces terminal, run:
+
+   ```bash
+   npm run dev
+   ```
+
+4. Open the forwarded **5173 · Lingua Quest · Live preview** port. The preview opens in the Codespaces browser; frontend requests to `/_api` are proxied to the Express API on port 3001.
+
+The local Codespaces database and JWT secret are for development only. AI translation and chat need a valid `GEMINI_API_KEY`; add it as a Codespaces secret or to an ignored local `.env` file. Never commit API keys or production credentials. The preview port is private by default and is accessible only to the Codespace owner.
+
+A Codespace is an interactive development preview, not a permanent public deployment. For a public, always-on app URL, deploy the frontend and backend with a production PostgreSQL database and server-side secrets as described above.
