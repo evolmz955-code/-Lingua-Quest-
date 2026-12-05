@@ -13,7 +13,7 @@ export function isEmailConfigured(): boolean {
   return Boolean(
     process.env.SMTP_HOST
     && process.env.SMTP_USER
-    && process.env.SMTP_PASSWORDWORD
+    && process.env.SMTP_PASSWORD
     && process.env.MAIL_FROM
   );
 }
