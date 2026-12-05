@@ -36,7 +36,7 @@ export async function generateGeminiText(options: GenerateOptions): Promise<{
   model: string;
 }> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
-  const model = (process.env.GEMINI_MODEL || "gemini-3.5-flash-lite").trim();
+  const model = (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
 
   if (!apiKey) {
     throw new GeminiApiError(
