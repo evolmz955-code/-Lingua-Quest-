@@ -9,8 +9,8 @@ type Props = {
   className?: string;
 };
 
-const tokenPattern = /[\\p{Script=Latin}\\p{M}]+(?:[’'-][\\p{Script=Latin}\\p{M}]+)*/gu;
-const latinToken = /^[\\p{Script=Latin}]/u;
+const tokenPattern = /[\p{Script=Latin}\p{M}]+(?:[’'-][\p{Script=Latin}\p{M}]+)*/gu;
+const latinToken = /^[\p{Script=Latin}]/u;
 
 export default function InteractiveSpanishText({
   text,
@@ -56,6 +56,7 @@ export default function InteractiveSpanishText({
   const addSelectedWord = async () => {
     if (!activeWord || !translation || status !== "ready") return;
     setStatus("saving");
+    setError("");
     try {
       await onAddWord(activeWord, translation, text);
       setStatus("saved");
@@ -71,7 +72,7 @@ export default function InteractiveSpanishText({
     <span className={`${styles.wrapper} ${className || ""}`}>
       <span className={styles.text} dir="ltr" lang="es">
         {parts.map((part, index) => latinToken.test(part)
-          ? <button key={index} type="button" className={styles.word} onClick={() => void chooseWord(part)} aria-label={`ترجمهٔ ${part}}>{part}</button>
+          ? <button key={index} type="button" className={styles.word} onClick={() => void chooseWord(part)} aria-label={`ترجمهٔ ${part}`}>{part}</button>
           : <React.Fragment key={index}>{part}</React.Fragment>)}
       </span>
       {activeWord && (
