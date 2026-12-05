@@ -7,28 +7,21 @@ import type { OutputType } from "./conversations_GET.schema";
 export async function handle(request: Request): Promise<Response> {
   try {
     const { user } = await getServerUserSession(request);
-    const rows = await db.selectFrom("chatConversations")
+    const conversations = await db
+      .selectFrom("chatConversations")
       .select(["id", "title", "status", "createdAt", "updatedAt"])
       .where("userId", "=", user.id)
       .orderBy("updatedAt", "desc")
       .limit(50)
       .execute();
 
-    const conversations: OutputType = rows.map(row => ({
-      id: row.id,
-      title: row.title,
-      status: row.status,
-      createdAt: row.createdAt,
-      updatedAt: row.updatedAt,
-    }));
-
-    return new Response(superjson.stringify(conversations), {
+    return new Response(superjson.stringify(conversations satisfies OutputType), {
       headers: { "Content-Type": "application/json" },
     });
   } catch (error) {
-    const status = error instanceof NotAuthenticatedError ? 401 : 500;
+    const status = error instanceof NotAuthenticatedError ? 401 : 400;
     return new Response(superjson.stringify({
-      error: status === 401 ? "Not authenticated" : "Could not load conversations.",
+      error: status === 401 ? "برای دیدن مکالمه‌ها وارد حساب شو." : "بارگذاری مکالمه‌ها ناموفق بود.",
     }), { status, headers: { "Content-Type": "application/json" } });
   }
 }
