@@ -14,6 +14,14 @@ let neuralEngine: NeuralSpeechEngine | null = null;
 let neuralEnginePromise: Promise<NeuralSpeechEngine> | null = null;
 let activeAudioContext: AudioContext | null = null;
 let activeAudioSource: AudioBufferSourceNode | null = null;
+let playbackGeneration = 0;
+
+function getAudioContext(): AudioContext {
+  if (!activeAudioContext || activeAudioContext.state === "closed") {
+    activeAudioContext = new AudioContext();
+  }
+  return activeAudioContext;
+}
 
 function chooseSpanishVoice(
   gender: VoiceGender,
@@ -117,17 +125,17 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
 async function playNeuralSpanish(
   text: string,
   rate: number,
+  generation: number,
 ): Promise<void> {
   if (!neuralEngine) throw new Error("موتور صدای طبیعی هنوز آماده نیست.");
 
-  const context = new AudioContext();
-  activeAudioContext = context;
+  const context = getAudioContext();
   await context.resume();
 
   try {
-    const result = await neuralEngine.synthesize(text, {
-      voiceId: "lola",
-    });
+    const result = await neuralEngine.synthesize(text, { voiceId: "lola" });
+    if (generation !== playbackGeneration) return;
+
     const buffer = context.createBuffer(1, result.samples.length, result.sampleRateHz);
     buffer.getChannelData(0).set(result.samples);
 
@@ -144,8 +152,6 @@ async function playNeuralSpanish(
         settled = true;
         source.onended = null;
         if (activeAudioSource === source) activeAudioSource = null;
-        if (activeAudioContext === context) activeAudioContext = null;
-        void context.close().catch(() => undefined);
         if (finishPlayback === finishCallback) finishPlayback = null;
         if (error) reject(error);
         else resolve();
@@ -160,8 +166,11 @@ async function playNeuralSpanish(
       }
     });
   } catch (error) {
-    if (activeAudioContext === context) activeAudioContext = null;
-    await context.close().catch(() => undefined);
+    if (generation !== playbackGeneration) return;
+    if (activeAudioSource) {
+      try { activeAudioSource.stop(); } catch { /* already stopped */ }
+      activeAudioSource = null;
+    }
     throw error;
   }
 }
@@ -175,16 +184,20 @@ export async function speakLocalSpanish(
   const clean = text.trim();
   if (!clean) return null;
   await stopLocalSpanish();
+  const generation = playbackGeneration;
 
-  // Use the learner-selected offline Spanish voice for female lines.
+  // Lola is the documented Spanish (Spain) voice in this offline model.
   // Male dialogue lines continue using the selected es-ES device voice.
   if (isNaturalSpanishVoiceEnabled() && gender === "female") {
     try {
       await prepareNaturalSpanishVoice();
-      await playNeuralSpanish(clean, rate);
+      if (generation !== playbackGeneration) return null;
+      await playNeuralSpanish(clean, rate, generation);
+      if (generation !== playbackGeneration) return null;
       return "Lola · PocketTTS · es-ES";
     } catch (error) {
-      // A device voice remains available if the neural model cannot initialize.
+      // Stop/cancel must not unexpectedly fall back and start speaking again.
+      if (generation !== playbackGeneration) return null;
       console.warn("PocketTTS unavailable; using device speech:", error);
     }
   }
@@ -234,6 +247,7 @@ export async function speakLocalSpanish(
 }
 
 export async function stopLocalSpanish(): Promise<void> {
+  playbackGeneration += 1;
   const finish = finishPlayback;
   finishPlayback = null;
   activeUtterance = null;
@@ -245,6 +259,7 @@ export async function stopLocalSpanish(): Promise<void> {
   } catch {
     // The engine may still be initializing.
   }
+  const hadActiveAudioSource = activeAudioSource !== null;
   if (activeAudioSource) {
     try {
       activeAudioSource.stop();
@@ -253,16 +268,16 @@ export async function stopLocalSpanish(): Promise<void> {
     }
     activeAudioSource = null;
   }
-  if (activeAudioContext && activeAudioContext.state !== "closed") {
-    const context = activeAudioContext;
-    activeAudioContext = null;
-    await context.close().catch(() => undefined);
+  // Keep the WebAudio context warm between story sentences, but suspend
+  // it when an active utterance is explicitly stopped.
+  if (activeAudioContext?.state === "running" && hadActiveAudioSource) {
+    await activeAudioContext.suspend().catch(() => undefined);
   }
   finish?.();
 }
 
 export function pauseLocalSpanish(): void {
-  if (activeAudioContext?.state === "running") {
+  if (activeAudioSource && activeAudioContext?.state === "running") {
     void activeAudioContext.suspend();
     return;
   }
@@ -276,7 +291,7 @@ export function pauseLocalSpanish(): void {
 }
 
 export function resumeLocalSpanish(): void {
-  if (activeAudioContext?.state === "suspended") {
+  if (activeAudioSource && activeAudioContext?.state === "suspended") {
     void activeAudioContext.resume();
     return;
   }
@@ -286,7 +301,7 @@ export function resumeLocalSpanish(): void {
 }
 
 export function isLocalSpanishPaused(): boolean {
-  return activeAudioContext?.state === "suspended"
+  return (activeAudioSource !== null && activeAudioContext?.state === "suspended")
     || (typeof window !== "undefined" && !!window.speechSynthesis?.paused);
 }
 
