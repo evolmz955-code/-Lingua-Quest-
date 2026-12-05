@@ -46,6 +46,12 @@ Copy `.env.example` to `.env` on the server and set `DATABASE_URL`, a random `JW
 
 Run the app with `npm install`, `npm run build`, then `npm start`. For local development, `npm run dev` starts the API and Vite frontend together.
 
+### Server-side safety defaults
+
+The server disables Express identification, adds basic browser security headers, and rate-limits API traffic, sign-in, account creation, password-reset actions, and AI requests. API and health responses use `Cache-Control: no-store`.
+
+The rate limiter is held in server memory and protects a single API instance. Before running multiple instances, configure a shared rate-limit store such as Redis. The server does not trust forwarded client IP headers by default; set `TRUST_PROXY=1` only behind one trusted reverse proxy that overwrites those headers.
+
 ### Docker deployment
 
 Build with `docker build -t lingua-quest .` and run with the environment variables configured in your hosting provider. The container listens on port `3001`; use `/healthz` as the health-check path. Database migrations must be applied once to the target PostgreSQL database before the first account or chat request.
