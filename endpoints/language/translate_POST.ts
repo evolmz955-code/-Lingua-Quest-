@@ -22,7 +22,9 @@ export async function handle(request: Request): Promise<Response> {
       `Return exactly ${input.texts.length} strings in the same order as the input.`,
       'Required JSON shape: {"translations":["..."]}',
       "Input items (JSON array):",
-      JSON.stringify(input.texts.map((text, index) => input.contexts ? { text, context: input.contexts[index] } : { text })),
+      input.contexts
+        ? JSON.stringify(input.texts.map((text, index) => ({ text, context: input.contexts?.[index] })))
+        : JSON.stringify(input.texts),
     ].join("\n\n");
 
     const generated = await generateGeminiText({
