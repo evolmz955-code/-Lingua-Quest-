@@ -2,39 +2,28 @@
   "compilerOptions": {
     "target": "ES2022",
     "useDefineForClassFields": true,
-    "lib": [
-      "ES2022",
-      "DOM",
-      "DOM.Iterable"
-    ],
-    "allowJs": false,
-    "skipLibCheck": true,
-    "esModuleInterop": true,
-    "allowSyntheticDefaultImports": true,
-    "strict": false,
-    "forceConsistentCasingInFileNames": true,
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "module": "ESNext",
+    "skipLibCheck": true,
     "moduleResolution": "Bundler",
+    "allowImportingTsExtensions": true,
     "resolveJsonModule": true,
     "isolatedModules": true,
     "noEmit": true,
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    "strict": false,
+    "types": ["vite/client"]
   },
-  "include": [
-    "main.tsx",
-    "components/**/*.tsx",
-    "helpers/**/*.tsx",
-    "pages/**/*.tsx",
-    "endpoints/**/*.schema.ts",
-    "designs/**/*.tsx"
-  ],
+  "include": ["main.tsx", "pages/**/*.tsx", "vite-env.d.ts"],
   "exclude": [
     "node_modules",
-    "endpoints/**/*.ts",
+    "dist",
+    "designs/**",
+    "endpoints/**",
+    "helpers/agent*.tsx",
     "helpers/db.tsx",
     "helpers/getServerUserSession.tsx",
     "helpers/getSetServerSession.tsx",
-    "helpers/agent*.tsx",
     "helpers/RealtimeClient.tsx",
     "helpers/realtime*.tsx",
     "helpers/widget*.tsx"
