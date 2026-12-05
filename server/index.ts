@@ -1,6 +1,8 @@
 import "dotenv/config";
 
 import express, { type Request as ExpressRequest, type Response as ExpressResponse } from "express";
+import { sql } from "kysely";
+import { db } from "../helpers/db";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -85,6 +87,16 @@ function bridge(handler: WebHandler) {
   };
 }
 
+
+// A readiness probe that confirms the PostgreSQL connection without exposing data.
+app.get("/healthz", async (_request, response) => {
+  try {
+    await sql`SELECT 1`.execute(db);
+    response.status(200).json({ status: "ok", database: "reachable" });
+  } catch {
+    response.status(503).json({ status: "degraded", database: "unavailable" });
+  }
+});
 
 // Register method-aware handlers so the same vocabulary path supports GET and POST.
 app.get("/_api/auth/session", bridge(session));
