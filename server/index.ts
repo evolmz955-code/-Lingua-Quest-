@@ -20,6 +20,7 @@ import { handle as sendChatMessage } from "../endpoints/chat/send_POST";
 import { handle as reviewChat } from "../endpoints/chat/review_POST";
 import { handle as translateText } from "../endpoints/language/translate_POST";
 import { handle as generateGrammarLesson } from "../endpoints/grammar/generate_POST";
+import { handle as importLibraryContent } from "../endpoints/library/import_POST";
 
 type WebHandler = (request: Request) => Promise<Response>;
 
@@ -113,6 +114,7 @@ app.post("/_api/chat/send", bridge(sendChatMessage));
 app.post("/_api/chat/review", bridge(reviewChat));
 app.post("/_api/language/translate", bridge(translateText));
 app.post("/_api/grammar/generate", bridge(generateGrammarLesson));
+app.post("/_api/library/import", bridge(importLibraryContent));
 
 app.use("/_api", (_request, response) => {
   response.status(501).json({
