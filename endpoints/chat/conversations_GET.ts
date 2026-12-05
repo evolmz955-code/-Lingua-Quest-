@@ -1,23 +1,34 @@
-// endpoints/chat/conversations_GET.ts
-//
-// The logged-in user's OWN threads only — scoped by principal, so one staff
-// member can never enumerate another's chats (or the owner's).
-import { OutputType } from "./conversations_GET.schema";
 import superjson from "superjson";
+import { db } from "../../helpers/db";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
-import { listConversationsFor } from "../../helpers/agentPrincipalThreads";
+import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
+import type { OutputType } from "./conversations_GET.schema";
 
 export async function handle(request: Request): Promise<Response> {
   try {
-    const session = await getServerUserSession(request);
-    const userId = String((session.user as { id?: string | number }).id ?? "");
-    if (!userId) throw new Error("Session has no user id");
-    const output: OutputType = await listConversationsFor({ kind: "user", key: userId });
-    return new Response(superjson.stringify(output satisfies OutputType));
+    const { user } = await getServerUserSession(request);
+    const rows = await db.selectFrom("chatConversations")
+      .select(["id", "title", "status", "createdAt", "updatedAt"])
+      .where("userId", "=", user.id)
+      .orderBy("updatedAt", "desc")
+      .limit(50)
+      .execute();
+
+    const conversations: OutputType = rows.map(row => ({
+      id: row.id,
+      title: row.title,
+      status: row.status,
+      createdAt: row.createdAt,
+      updatedAt: row.updatedAt,
+    }));
+
+    return new Response(superjson.stringify(conversations), {
+      headers: { "Content-Type": "application/json" },
+    });
   } catch (error) {
-    return new Response(
-      superjson.stringify({ error: error instanceof Error ? error.message : "An error occurred" }),
-      { status: 400 },
-    );
+    const status = error instanceof NotAuthenticatedError ? 401 : 500;
+    return new Response(superjson.stringify({
+      error: status === 401 ? "Not authenticated" : "Could not load conversations.",
+    }), { status, headers: { "Content-Type": "application/json" } });
   }
 }
