@@ -26,7 +26,7 @@ The app includes an **optional on-device neural voice** for Spain Spanish:
 - Model: PocketTTS Spanish bundle, Spain Spanish (`es-ES`), documented voice ID `lola`, approximately 121 MB.
 - The model is downloaded only after the learner activates it from Settings.
 - Once available, spoken text is synthesized locally; no per-play TTS API charge is used.
-- Learners can activate the bundled `lola` voice and play a sample before practising. Female narration in stories and the reading tools uses Lola when enabled. Male lines in the two-speaker dialogue studio continue using a selected device voice.
+- Learners can activate the bundled `lola` voice and play a sample before practising. Text-to-speech controls and the female speaker in Dialogue Studio use Lola when enabled; the male speaker continues using a selected device voice. Existing recorded story and vocabulary audio remains available as original WAV assets.
 - The browser still has the device's Speech Synthesis voice as a fallback if neural TTS is unavailable.
 - Speech text is processed on-device. MediaPipe's SDK may send performance and usage metrics; see the linked privacy notice in the source documentation.
 
@@ -36,7 +36,7 @@ The model is licensed CC BY 4.0 and requires attribution to Kyutai. See [THIRD_P
 
 The React application source, page components, styles, endpoint schemas, and dependency inventory have been transferred from Floot. A standalone Vite entry point and build configuration are now present.
 
-**The web app is not yet a fully verified independent deployment.** Authentication, registration, sessions, vocabulary storage, password reset, chat history, AI chat, conversation review, batch translation, and AI grammar generation have standalone Express/PostgreSQL/Gemini implementations. Gemini requires `GEMINI_API_KEY` on the server; password reset email requires SMTP settings. Realtime streaming, file uploads, scheduled/background jobs, and a production-hosted database/API still need end-to-end testing or migration.
+**The web app is not yet a fully verified independent deployment.** Authentication, registration, sessions, vocabulary storage, password reset, chat history, AI chat, conversation review, batch translation, AI grammar generation, and PDF learning-content extraction have standalone Express/PostgreSQL/Gemini implementations. Gemini requires `GEMINI_API_KEY` on the server; password reset email requires SMTP settings. Realtime streaming, chat attachment uploads, scheduled/background jobs, and a production-hosted database/API still need end-to-end testing or migration. PDF import now supports locally extracted text and small scanned PDFs through Gemini; this endpoint still needs a real-device end-to-end test.
 
 All 34 original static image, audio and legacy speech assets have been copied to `public/_cdn/static/`, preserving their `/_cdn/static/*` URLs. The GitHub tree reports the same 45,232,709 total bytes as the Floot inventory; each file is marked size-verified in `migration/assets-manifest.json`.
 
