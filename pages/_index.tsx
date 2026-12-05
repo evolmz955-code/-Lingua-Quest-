@@ -317,7 +317,7 @@ export default function HomePage() {
     setNaturalVoiceError("");
     try {
       await prepareNaturalSpanishVoice();
-      await speakLocalSpanish("Hola, ¿qué tal? Hoy vamos a practicar español de España.", 0.9, "female");
+      await speakLocalSpanish("Hola, ¿qué tal? Me llamo Lola. Gracias por venir. ¿Cenamos juntos mañana? En Zaragoza hace buen tiempo.", 0.88, "female");
       setNaturalVoiceStatus("ready");
       setToast("نمونهٔ صدای انتخاب‌شده پخش شد.");
       window.setTimeout(() => setToast(""), 3000);
