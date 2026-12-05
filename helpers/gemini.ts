@@ -1,6 +1,7 @@
 export type GeminiTurn = {
   role: "user" | "model";
   text: string;
+  inlineData?: Array<{ mimeType: string; data: string }>;
 };
 
 export class GeminiApiError extends Error {
@@ -73,7 +74,12 @@ export async function generateGeminiText(options: GenerateOptions): Promise<{
           },
           contents: options.turns.map(turn => ({
             role: turn.role,
-            parts: [{ text: turn.text }],
+            parts: [
+              ...(turn.text ? [{ text: turn.text }] : []),
+              ...(turn.inlineData || []).map(file => ({
+                inlineData: { mimeType: file.mimeType, data: file.data },
+              })),
+            ],
           })),
           generationConfig: {
             responseMimeType,
