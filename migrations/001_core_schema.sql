@@ -104,14 +104,10 @@ CREATE INDEX IF NOT EXISTS chat_conversations_user_updated_idx
 CREATE TABLE IF NOT EXISTS chat_messages (
   id SERIAL PRIMARY KEY,
   conversation_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
-  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+  sender TEXT NOT NULL CHECK (sender IN ('user', 'assistant')),
   text TEXT NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
 CREATE INDEX IF NOT EXISTS chat_messages_conversation_idx
   ON chat_messages(conversation_id, id ASC);
-
-CREATE INDEX IF NOT EXISTS chat_messages_user_created_idx
-  ON chat_messages(user_id, created_at DESC);
