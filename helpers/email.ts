@@ -13,14 +13,14 @@ export function isEmailConfigured(): boolean {
   return Boolean(
     process.env.SMTP_HOST
     && process.env.SMTP_USER
-    && process.env.SMTP_PASSWORD
+    && process.env.SMTP_PASSWORDWORD
     && process.env.MAIL_FROM
   );
 }
 
 function getTransporter(): Transporter {
   if (!isEmailConfigured()) {
-    throw new Error("SMTP_HOST, SMTP_USER, SMTP_PASS and MAIL_FROM must be configured.");
+    throw new Error("SMTP_HOST, SMTP_USER, SMTP_PASSWORD and MAIL_FROM must be configured.");
   }
 
   if (!cachedTransporter) {
@@ -28,10 +28,14 @@ function getTransporter(): Transporter {
     cachedTransporter = nodemailer.createTransport({
       host: process.env.SMTP_HOST,
       port,
-      secure: process.env.SMTP_SECURE === "true" || port === 465,
+      secure: port === 465,
+      requireTLS: port !== 465,
+      connectionTimeout: 10_000,
+      greetingTimeout: 10_000,
+      socketTimeout: 20_000,
       auth: {
         user: process.env.SMTP_USER,
-        pass: process.env.SMTP_PASS,
+        pass: process.env.SMTP_PASSWORD,
       },
     });
   }
