@@ -211,7 +211,7 @@ export default function StoryLibrary({ soundEnabled, uiLanguage = "fa" }: Props)
     const run = ++runId.current;
     void stopLocalSpanish();
     setPremiumActive(false); setCurrentIndex(startIndex); setPlaying(true); setPaused(false);
-    setNotice("صدای اسپانیایی نصب‌شده روی دستگاه آماده می‌شود؛ دانلود مدل جداگانه لازم نیست.");
+    setNotice(narratorVoice === "female" ? "صدای زنانهٔ انتخاب‌شده آماده می‌شود؛ در صورت فعال بودن PocketTTS از صدای Lola استفاده می‌شود." : "صدای اسپانیاییِ انتخاب‌شده روی دستگاه آماده می‌شود.");
     const speakNext = async (index: number) => {
       if (runId.current !== run) return;
       if (index >= selectedStory.sentences.length) { setPlaying(false); setPaused(false); return; }
@@ -337,7 +337,7 @@ export default function StoryLibrary({ soundEnabled, uiLanguage = "fa" }: Props)
             {selectedStory.sentences.map((sentence, index) => <button key={`${selectedStory.id}-${index}`} onClick={() => jumpTo(index)} className={`${styles.sentence} ${currentIndex === index ? styles.currentSentence : ""}`}><span className={styles.sentenceNo}>{String(index + 1).padStart(2, "0")}</span><span className={styles.sentenceText}><strong lang="es" dir="ltr">{sentence.es}</strong><small dir="rtl">{sentence.fa}</small></span></button>)}
           </div>
           {notice && <p className={styles.notice}>{notice}</p>}
-          <p className={styles.deviceNote}>داستان‌های آماده فایل صوتی ذخیره‌شده دارند. داستان‌های شخصی و PDF با صدای گفتار نصب‌شده روی دستگاه خوانده می‌شوند؛ بدون API، دانلود مدل یا سهمیهٔ تولید.</p>
+          <p className={styles.deviceNote}>داستان‌های آماده فایل صوتی ذخیره‌شده دارند. داستان‌های شخصی و PDF با صدای زنانهٔ طبیعی Lola خوانده می‌شوند، اگر PocketTTS در تنظیمات فعال باشد؛ در غیر این صورت از صدای نصب‌شدهٔ دستگاه استفاده می‌شود. راوی مرد از صدای دستگاه استفاده می‌کند.</p>
         </article>
       </div>
     </section>
