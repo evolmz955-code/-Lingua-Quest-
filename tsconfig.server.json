@@ -1,7 +1,11 @@
 {
   "compilerOptions": {
     "target": "ES2022",
-    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "esModuleInterop": true,
@@ -10,7 +14,9 @@
     "strict": false,
     "noEmit": true,
     "jsx": "react-jsx",
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
   "include": [
     "server/**/*.ts",
@@ -30,6 +36,13 @@
     "helpers/getSetServerSession.tsx",
     "helpers/getServerUserSession.tsx",
     "helpers/generatePasswordHash.tsx",
-    "helpers/User.tsx"
+    "helpers/User.tsx",
+    "endpoints/chat/conversations_GET.ts",
+    "endpoints/chat/history_GET.ts",
+    "endpoints/chat/send_POST.ts",
+    "endpoints/language/translate_POST.ts",
+    "endpoints/grammar/generate_POST.ts",
+    "helpers/gemini.ts",
+    "helpers/email.ts"
   ]
 }
