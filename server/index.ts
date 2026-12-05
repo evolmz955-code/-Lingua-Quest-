@@ -185,8 +185,10 @@ app.get("/healthz", async (_request, response) => {
   try {
     await sql`SELECT 1`.execute(db);
     response.setHeader("Cache-Control", "no-store");
+    response.setHeader("Cache-Control", "no-store");
     response.status(200).json({ status: "ok", database: "reachable" });
   } catch {
+    response.setHeader("Cache-Control", "no-store");
     response.setHeader("Cache-Control", "no-store");
     response.status(503).json({ status: "degraded", database: "unavailable" });
   }
