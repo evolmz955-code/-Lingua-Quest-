@@ -45,6 +45,8 @@
     "helpers/email.ts",
     "endpoints/chat/review_POST.ts",
     "endpoints/chat/review_POST.schema.ts",
-    "helpers/gemini.ts"
+    "helpers/gemini.ts",
+    "endpoints/library/import_POST.ts",
+    "endpoints/library/import_POST.schema.ts"
   ]
 }
