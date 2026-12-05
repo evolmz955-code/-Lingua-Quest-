@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
-import { BookOpen, Brain, Check, ChevronLeft, ChevronRight, Compass, Flame, Gamepad2, Headphones, Languages, Leaf, Map, MessageCircle, Mic, Plus, Search, Settings, Sparkles, Star, Target, Trophy, Volume2, X, WandSparkles } from "lucide-react";
+import { BookOpen, Brain, Check, ChevronLeft, ChevronRight, Compass, Flame, Gamepad2, Headphones, Languages, Leaf, Map, MessageCircle, Mic, Plus, Search, Settings, Sparkles, Square, Star, Target, Trophy, Volume2, X, WandSparkles } from "lucide-react";
 import { Button } from "../components/Button";
 import { Input } from "../components/Input";
 import { useAuth } from "../helpers/useAuth";
