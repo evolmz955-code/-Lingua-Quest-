@@ -12,7 +12,7 @@ export const schema = z.object({
     .optional(),
 });
 export type InputType = z.infer<typeof schema>;
-export type OutputType = { conversationId: number };
+export type OutputType = { conversationId: number; status?: string; error?: string };
 
 export const postChatSend = async (body: InputType, init?: RequestInit): Promise<OutputType> => {
   const result = await fetch(`/_api/chat/send`, {
