@@ -27,7 +27,7 @@ The app includes an **optional on-device neural voice** for Spain Spanish:
 - The model is downloaded only after the learner activates it from Settings.
 - Once available, spoken text is synthesized locally; no per-play TTS API charge is used.
 - Learners can activate the bundled `lola` voice and play a sample before practising. Text-to-speech controls and the female speaker in Dialogue Studio use Lola when enabled; the male speaker continues using a selected device voice. Existing recorded story and vocabulary audio remains available as original WAV assets.
-- The browser still has the device's Speech Synthesis voice as a fallback if neural TTS is unavailable.
+- If neural TTS fails while enabled, the app reports the failure instead of silently switching voices; the learner can explicitly disable it to use the browser's Speech Synthesis voice.
 - Speech text is processed on-device. MediaPipe's SDK may send performance and usage metrics; see the linked privacy notice in the source documentation.
 
 The model is licensed CC BY 4.0 and requires attribution to Kyutai. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
