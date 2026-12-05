@@ -36,9 +36,15 @@ The model is licensed CC BY 4.0 and requires attribution to Kyutai. See [THIRD_P
 
 The React application source, page components, styles, endpoint schemas, and dependency inventory have been transferred from Floot. A standalone Vite entry point and build configuration are now present.
 
-**This is not yet a complete independent deployment.** The current screens still call Floot-style `/_api/*` endpoints. Authentication, PostgreSQL access, AI translation/chat, realtime messaging, file uploads, and scheduled/background jobs still depend on Floot services and must be replaced or reconfigured before those features will work outside Floot.
+**This is not yet a complete independent deployment.** The current screens still call Floot-style `/_api/*` endpoints. Authentication, account creation, session management, vocabulary storage, and password reset now have a standalone Express/PostgreSQL implementation. Password reset email requires SMTP settings in the server environment. AI translation/chat, generated grammar, realtime messaging, file uploads, and scheduled/background jobs still depend on Floot services and must be replaced or reconfigured before those features work outside Floot.
 
 The original image/audio files are still in Floot storage. Their names, current paths, and sizes are tracked in `migration/assets-manifest.json`; references use `/_cdn/static/*`, so the files must be copied into `public/_cdn/static/` before a standalone deployment can reproduce all media.
+
+### Standalone backend configuration
+
+Copy `.env.example` to `.env` on the server and set `DATABASE_URL`, a random `JWT_SECRET` of at least 32 characters, and the SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`) if password reset by email is required. Never commit `.env` or its secrets. Create a fresh database and apply `migrations/001_core_schema.sql`; this migration creates empty tables and does not copy user data.
+
+Run the app with `npm install`, `npm run build`, then `npm start`. For local development, `npm run dev` starts the API and Vite frontend together.
 
 The Floot project remains the backup. Do not remove it until the independent version has been migrated, built, and tested.
 
