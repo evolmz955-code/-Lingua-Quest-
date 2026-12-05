@@ -15,6 +15,8 @@ let neuralEnginePromise: Promise<NeuralSpeechEngine> | null = null;
 let activeAudioContext: AudioContext | null = null;
 let activeAudioSource: AudioBufferSourceNode | null = null;
 let playbackGeneration = 0;
+let neuralSpeakInProgress = false;
+let neuralPauseRequested = false;
 
 function getAudioContext(): AudioContext {
   if (!activeAudioContext || activeAudioContext.state === "closed") {
@@ -135,11 +137,22 @@ async function playNeuralSpanish(
   if (!neuralEngine) throw new Error("موتور صدای طبیعی هنوز آماده نیست.");
 
   const context = getAudioContext();
-  await context.resume();
+  if (neuralPauseRequested) {
+    if (context.state === "running") await context.suspend();
+  } else if (context.state === "suspended") {
+    await context.resume();
+  }
 
   try {
     const result = await neuralEngine.synthesize(text, { voiceId: "lola" });
     if (generation !== playbackGeneration) return;
+
+    // Respect a pause pressed while the model was still synthesizing audio.
+    if (neuralPauseRequested && context.state === "running") {
+      await context.suspend();
+    } else if (!neuralPauseRequested && context.state === "suspended") {
+      await context.resume();
+    }
 
     const buffer = context.createBuffer(1, result.samples.length, result.sampleRateHz);
     buffer.getChannelData(0).set(result.samples);
@@ -194,6 +207,8 @@ export async function speakLocalSpanish(
   // Lola is the documented Spanish (Spain) voice in this offline model.
   // Male dialogue lines continue using the selected es-ES device voice.
   if (isNaturalSpanishVoiceEnabled() && gender === "female") {
+    neuralSpeakInProgress = true;
+    neuralPauseRequested = false;
     try {
       await prepareNaturalSpanishVoice();
       if (generation !== playbackGeneration) return null;
@@ -210,6 +225,11 @@ export async function speakLocalSpanish(
           ? `صدای طبیعی Lola پخش نشد: ${error.message}`
           : "صدای طبیعی Lola پخش نشد. در تنظیمات می‌توانی به صدای دستگاه برگردی.",
       );
+    } finally {
+      if (generation === playbackGeneration) {
+        neuralSpeakInProgress = false;
+        neuralPauseRequested = false;
+      }
     }
   }
 
@@ -259,6 +279,8 @@ export async function speakLocalSpanish(
 
 export async function stopLocalSpanish(): Promise<void> {
   playbackGeneration += 1;
+  neuralSpeakInProgress = false;
+  neuralPauseRequested = false;
   const finish = finishPlayback;
   finishPlayback = null;
   activeUtterance = null;
@@ -288,6 +310,13 @@ export async function stopLocalSpanish(): Promise<void> {
 }
 
 export function pauseLocalSpanish(): void {
+  if (neuralSpeakInProgress) {
+    neuralPauseRequested = true;
+    if (activeAudioContext?.state === "running") {
+      void activeAudioContext.suspend();
+    }
+    return;
+  }
   if (activeAudioSource && activeAudioContext?.state === "running") {
     void activeAudioContext.suspend();
     return;
@@ -302,6 +331,13 @@ export function pauseLocalSpanish(): void {
 }
 
 export function resumeLocalSpanish(): void {
+  if (neuralSpeakInProgress) {
+    neuralPauseRequested = false;
+    if (activeAudioContext?.state === "suspended") {
+      void activeAudioContext.resume();
+    }
+    return;
+  }
   if (activeAudioSource && activeAudioContext?.state === "suspended") {
     void activeAudioContext.resume();
     return;
@@ -312,7 +348,8 @@ export function resumeLocalSpanish(): void {
 }
 
 export function isLocalSpanishPaused(): boolean {
-  return (activeAudioSource !== null && activeAudioContext?.state === "suspended")
+  return (neuralSpeakInProgress && neuralPauseRequested)
+    || (activeAudioSource !== null && activeAudioContext?.state === "suspended")
     || (typeof window !== "undefined" && !!window.speechSynthesis?.paused);
 }
 
