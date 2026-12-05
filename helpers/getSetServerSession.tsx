@@ -3,6 +3,12 @@ import { jwtVerify, SignJWT } from "jose";
 const encoder = new TextEncoder();
 const secret = process.env.JWT_SECRET;
 
+if (!secret || secret.length < 32) {
+  throw new Error("JWT_SECRET must be set and contain at least 32 characters.");
+}
+
+const secureCookie = process.env.NODE_ENV === "production";
+
 export const SessionExpirationSeconds = 60 * 60 * 24 * 7; // 1 week
 // Probability to run cleanup (10%)
 export const CleanupProbability = 0.1;
@@ -20,7 +26,7 @@ export interface Session {
   passwordChangeRequired?: boolean;
 }
 
-const CookieName = "floot_built_app_session";
+const CookieName = "lingua_quest_session";
 
 export class NotAuthenticatedError extends Error {
   constructor(message?: string) {
@@ -83,7 +89,7 @@ export async function setServerSession(
   const cookieValue = [
     `${CookieName}=${token}`,
     "HttpOnly",
-    "Secure",
+    ...(secureCookie ? ["Secure"] : []),
     "SameSite=Lax",
     "Path=/",
     `Max-Age=${SessionExpirationSeconds}`,
