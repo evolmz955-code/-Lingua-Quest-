@@ -19,7 +19,7 @@ import PdfLearningImporter from "../components/PdfLearningImporter";
 import SessionReview from "../components/SessionReview";
 import mascotStyles from "../components/MascotCompanions.module.css";
 import layoutStyles from "../components/NavigationOverrides.module.css";
-import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish, prepareNaturalSpanishVoice, isNaturalSpanishVoiceEnabled, isNaturalSpanishVoiceReady, disableNaturalSpanishVoice } from "../helpers/localSpeech";
+import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish, prepareNaturalSpanishVoice, isNaturalSpanishVoiceEnabled, isNaturalSpanishVoiceReady, disableNaturalSpanishVoice, getNaturalSpanishVoiceId, setNaturalSpanishVoiceId, type NaturalSpanishVoiceId } from "../helpers/localSpeech";
 
 type Word = { id: number | string; spanish: string; persian: string; english?: string | null; example: string; tag: string; nextReviewAt?: Date };
 type UiLanguage = "fa" | "en" | "es";
@@ -172,11 +172,12 @@ export default function HomePage() {
   const [toast, setToast] = useState("");
   const [naturalVoiceStatus, setNaturalVoiceStatus] = useState<"disabled" | "enabled" | "loading" | "ready" | "error">("disabled");
   const [naturalVoiceError, setNaturalVoiceError] = useState("");
+  const [naturalVoiceId, setNaturalVoiceId] = useState<NaturalSpanishVoiceId>("lola");
   const [savingWord, setSavingWord] = useState(false);
   const [loadingWords, setLoadingWords] = useState(false);
   const [wordError, setWordError] = useState("");
   const { authState } = useAuth();
-  useEffect(() => { if (isNaturalSpanishVoiceEnabled()) setNaturalVoiceStatus("enabled"); }, []);
+  useEffect(() => { setNaturalVoiceId(getNaturalSpanishVoiceId()); if (isNaturalSpanishVoiceEnabled()) setNaturalVoiceStatus("enabled"); }, []);
   useEffect(() => {
     try { setSoundEnabled(localStorage.getItem("lingua-quest-sound") !== "off"); setExtraGrammarLessons(JSON.parse(localStorage.getItem("lingua-quest-lessons") || "[]")); const savedLanguage = localStorage.getItem("lingua-quest-language"); if (savedLanguage === "fa" || savedLanguage === "en" || savedLanguage === "es") setUiLanguage(savedLanguage); } catch {}
   }, []);
@@ -296,12 +297,33 @@ export default function HomePage() {
     setNaturalVoiceError("");
     setToast("در حال آماده‌سازی صدای طبیعی اسپانیایی؛ بارگیری اولیه حدود ۱۲۱ مگابایت است...");
     try {
-      await prepareNaturalSpanishVoice();
+      const selectedVoice = await prepareNaturalSpanishVoice();
       setNaturalVoiceStatus("ready");
-      setToast("صدای طبیعی Lola با لهجهٔ اسپانیاییِ اسپانیا آماده است.");
+      setToast(`صدای طبیعی ${selectedVoice} آماده است.`);
       window.setTimeout(() => setToast(""), 3800);
     } catch (error) {
       const message = error instanceof Error ? error.message : "آماده‌سازی صدای طبیعی ناموفق بود.";
+      setNaturalVoiceStatus("error");
+      setNaturalVoiceError(message);
+      setToast(message);
+    }
+  };
+
+  const playNaturalSpanishSample = async () => {
+    if (!soundEnabled) {
+      setToast("صدای برنامه خاموش است؛ ابتدا صدا را روشن کن.");
+      return;
+    }
+    setNaturalVoiceStatus("loading");
+    setNaturalVoiceError("");
+    try {
+      await prepareNaturalSpanishVoice();
+      await speakLocalSpanish("Hola, ¿qué tal? Hoy vamos a practicar español de España.", 0.9, "female");
+      setNaturalVoiceStatus("ready");
+      setToast("نمونهٔ صدای انتخاب‌شده پخش شد.");
+      window.setTimeout(() => setToast(""), 3000);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : "پخش نمونهٔ صدا ناموفق بود.";
       setNaturalVoiceStatus("error");
       setNaturalVoiceError(message);
       setToast(message);
@@ -677,13 +699,24 @@ export default function HomePage() {
     <div><Volume2 size={20}/></div>
     <section><strong>صدای طبیعی اسپانیاییِ اسپانیا</strong><span>PocketTTS · Lola · es-ES</span></section>
   </div>
-  <p className={styles.modalNote}>این گزینه از موتور عصبی آفلاین استفاده می‌کند. بارگیری نخست حدود ۱۲۱ مگابایت است؛ پس از آماده‌سازی، تولید گفتار روی دستگاه انجام می‌شود و هزینهٔ API به‌ازای هر بار پخش ندارد. صدای موجود در این بسته زنانه است؛ خط‌های گویندهٔ مرد در استودیو از صدای دستگاه استفاده می‌کنند. متن برای تولید صدا به سرور ارسال نمی‌شود، اما MediaPipe ممکن است آمار فنی و عملکرد استفاده از SDK را جمع‌آوری کند.</p>
+  <p className={styles.modalNote}>این گزینه از موتور عصبی آفلاین استفاده می‌کند. بارگیری نخست حدود ۱۲۱ مگابایت است؛ پس از آماده‌سازی، تولید گفتار روی دستگاه انجام می‌شود و هزینهٔ API به‌ازای هر بار پخش ندارد. مدل اسپانیایی دو صدای Lola و Alba دارد؛ می‌توانی هر دو را امتحان و مقایسه کنی. خط‌های گویندهٔ مرد در استودیو فعلاً از صدای انتخاب‌شدهٔ دستگاه استفاده می‌کنند. متن برای تولید صدا به سرور ارسال نمی‌شود، اما MediaPipe ممکن است آمار فنی و عملکرد استفاده از SDK را جمع‌آوری کند.</p>
+  <label style={{display:"grid",gap:8,marginBottom:12}}>صدای طبیعی اسپانیایی
+    <select value={naturalVoiceId} onChange={event => {
+      const voiceId = event.target.value as NaturalSpanishVoiceId;
+      setNaturalVoiceId(voiceId);
+      setNaturalSpanishVoiceId(voiceId);
+    }}>
+      <option value="lola">Lola · صدای پیش‌فرض</option>
+      <option value="alba">Alba · صدای دوم</option>
+    </select>
+  </label>
   {naturalVoiceStatus === "loading" && <p className={styles.modalNote}>در حال دریافت و آماده‌سازی مدل؛ صفحه را نبند.</p>}
-  {naturalVoiceStatus === "ready" && <p className={styles.modalNote}>صدای طبیعی Lola در این نشست آماده است.</p>}
+  {naturalVoiceStatus === "ready" && <p className={styles.modalNote}>صدای {naturalVoiceId === "lola" ? "Lola" : "Alba"} آماده است.</p>}
   {naturalVoiceError && <p className={styles.emptyState}>{naturalVoiceError} صدای دستگاه همچنان به‌عنوان جایگزین در دسترس است.</p>}
   <div className={styles.audioActions}>
     {naturalVoiceStatus !== "disabled" && <Button onClick={activateNaturalSpanishVoice} disabled={naturalVoiceStatus === "loading"}>{naturalVoiceStatus === "loading" ? "در حال آماده‌سازی..." : "بارگیری / آماده‌سازی دوباره"}</Button>}
     {naturalVoiceStatus === "disabled" && <Button onClick={activateNaturalSpanishVoice}>دانلود و فعال‌سازی صدای طبیعی · ۱۲۱ مگابایت</Button>}
+    {naturalVoiceStatus !== "disabled" && <Button variant="secondary" onClick={playNaturalSpanishSample} disabled={naturalVoiceStatus === "loading"}>شنیدن نمونهٔ صدای انتخاب‌شده</Button>}
     {naturalVoiceStatus !== "disabled" && <Button variant="secondary" onClick={turnOffNaturalSpanishVoice} disabled={naturalVoiceStatus === "loading"}>استفاده از صدای دستگاه</Button>}
   </div>
 </article><article className={styles.audioToolCard}><label style={{display:"grid",gap:9}}>زبان رابط برنامه<select value={uiLanguage} onChange={event=>setUiLanguage(event.target.value as UiLanguage)}><option value="fa">فارسی</option><option value="en">English</option><option value="es">Español</option></select></label><p className={styles.modalNote}>{uiLanguage === "en" ? "Your choice is saved on this device. Navigation and main section titles change language; lesson explanations and translations remain in their learning languages." : uiLanguage === "es" ? "Tu elección se guarda en este dispositivo. La navegación y los títulos principales cambian; las explicaciones y traducciones mantienen su idioma de aprendizaje." : "انتخابت روی همین دستگاه ذخیره می‌شود. زبان منو و عنوان بخش‌های اصلی تغییر می‌کند؛ متن درس‌ها و ترجمه‌های آموزشی زبان خودشان را حفظ می‌کنند."}</p><p className={styles.modalNote}>خوانش متن از قابلیت گفتار خود دستگاه استفاده می‌کند و مدل جداگانه‌ای دانلود نمی‌شود؛ کیفیت و لهجه به صداهای نصب‌شده روی دستگاه بستگی دارد. برای لهجهٔ اسپانیای اسپانیا، صدای es-ES را در تنظیمات گفتار دستگاه انتخاب کن.</p><div className={styles.audioActions}><Button variant="secondary" onClick={()=>setSoundEnabled(value=>!value)}>{soundEnabled ? "خاموش کردن صدای برنامه" : "روشن کردن صدای برنامه"}</Button></div></article></section>}
