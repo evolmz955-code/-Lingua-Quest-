@@ -1,0 +1,42 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "useDefineForClassFields": true,
+    "lib": [
+      "ES2022",
+      "DOM",
+      "DOM.Iterable"
+    ],
+    "allowJs": false,
+    "skipLibCheck": true,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "strict": false,
+    "forceConsistentCasingInFileNames": true,
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "resolveJsonModule": true,
+    "isolatedModules": true,
+    "noEmit": true,
+    "jsx": "react-jsx"
+  },
+  "include": [
+    "main.tsx",
+    "components/**/*.tsx",
+    "helpers/**/*.tsx",
+    "pages/**/*.tsx",
+    "endpoints/**/*.schema.ts",
+    "designs/**/*.tsx"
+  ],
+  "exclude": [
+    "node_modules",
+    "endpoints/**/*.ts",
+    "helpers/db.tsx",
+    "helpers/getServerUserSession.tsx",
+    "helpers/getSetServerSession.tsx",
+    "helpers/agent*.tsx",
+    "helpers/RealtimeClient.tsx",
+    "helpers/realtime*.tsx",
+    "helpers/widget*.tsx"
+  ]
+}
