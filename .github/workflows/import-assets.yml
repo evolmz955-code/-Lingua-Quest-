@@ -1,7 +1,5 @@
 name: Import Floot static assets
 on:
-  push:
-    branches: [main]
   workflow_dispatch:
 permissions:
   contents: write
