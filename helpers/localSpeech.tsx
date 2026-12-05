@@ -182,7 +182,7 @@ export async function speakLocalSpanish(
     try {
       await prepareNaturalSpanishVoice();
       await playNeuralSpanish(clean, rate);
-      return `${getNaturalSpanishVoiceId() === "lola" ? "Lola" : "Alba"} · PocketTTS · es-ES`;
+      return "Lola · PocketTTS · es-ES";
     } catch (error) {
       // A device voice remains available if the neural model cannot initialize.
       console.warn("PocketTTS unavailable; using device speech:", error);
