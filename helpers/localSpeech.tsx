@@ -127,7 +127,7 @@ async function playNeuralSpanish(
   try {
     const result = await neuralEngine.synthesize(text);
     const buffer = context.createBuffer(1, result.samples.length, result.sampleRateHz);
-    buffer.copyToChannel(result.samples, 0);
+    buffer.getChannelData(0).set(result.samples);
 
     const source = context.createBufferSource();
     source.buffer = buffer;
