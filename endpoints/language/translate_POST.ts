@@ -18,10 +18,11 @@ export async function handle(request: Request): Promise<Response> {
 
     const prompt = [
       `Translate each item into ${target}.`,
+      input.contexts ? "A matching context is supplied for each item. Translate only the item itself as a concise dictionary entry, choosing the meaning that fits its context. Do not translate or repeat the full context." : "",
       `Return exactly ${input.texts.length} strings in the same order as the input.`,
       'Required JSON shape: {"translations":["..."]}',
       "Input items (JSON array):",
-      JSON.stringify(input.texts),
+      JSON.stringify(input.texts.map((text, index) => input.contexts ? { text, context: input.contexts[index] } : { text })),
     ].join("\n\n");
 
     const generated = await generateGeminiText({
