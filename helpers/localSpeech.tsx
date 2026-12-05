@@ -88,6 +88,11 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
     throw new Error("پخش صدای طبیعی در این مرورگر پشتیبانی نمی‌شود.");
   }
 
+  // Unlock WebAudio during the user's button interaction. This is especially
+  // important in Safari on iPad, which may block playback without a gesture.
+  const audioContext = getAudioContext();
+  await audioContext.resume();
+
   if (!neuralEnginePromise && !neuralEngine) {
     neuralEnginePromise = (async () => {
       const { FilesetResolver, TextToSpeech } =
