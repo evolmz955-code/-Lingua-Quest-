@@ -75,10 +75,10 @@ export default function InteractiveSpanishText({
   const parts = text.match(tokenPattern) ?? [text];
 
   return (
-    <span className={\`\${styles.wrapper} \${className || ""}\`}>
+    <span className={[styles.wrapper, className || ""].filter(Boolean).join(" ")}>
       <span className={styles.text} dir="ltr" lang="es">
         {parts.map((part, index) => latinToken.test(part)
-          ? <button key={index} type="button" className={styles.word} onClick={() => void chooseWord(part)} aria-label={\`ترجمهٔ \${part}\`}>{part}</button>
+          ? <button key={index} type="button" className={styles.word} onClick={() => void chooseWord(part)} aria-label={"ترجمهٔ " + part}>{part}</button>
           : <React.Fragment key={index}>{part}</React.Fragment>)}
       </span>
       {activeWord && (
