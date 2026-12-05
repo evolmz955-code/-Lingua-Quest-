@@ -35,7 +35,96 @@ if ((process.env.JWT_SECRET ?? "").length < 32) {
 }
 
 const app = express();
-app.set("trust proxy", 1);
+app.disable("x-powered-by");
+app.set("trust proxy", process.env.TRUST_PROXY === "1" ? 1 : false);
+
+app.use((_request, response, next) => {
+  response.setHeader("X-Content-Type-Options", "nosniff");
+  response.setHeader("X-Frame-Options", "DENY");
+  response.setHeader("Referrer-Policy", "strict-origin-when-cross-origin");
+  response.setHeader("Permissions-Policy", "camera=(), microphone=(self), geolocation=()");
+  if (process.env.NODE_ENV === "production" && _request.secure) {
+    response.setHeader("Strict-Transport-Security", "max-age=31536000; includeSubDomains");
+  }
+  next();
+});
+
+type RateLimitEntry = { count: number; resetAt: number };
+function createRateLimiter(options: {
+  bucket: string;
+  limit: number;
+  windowMs: number;
+  message: string;
+}) {
+  const entries = new Map<string, RateLimitEntry>();
+  return (request: ExpressRequest, response: ExpressResponse, next: () => void) => {
+    const now = Date.now();
+    const ip = request.ip || request.socket.remoteAddress || "unknown";
+    const key = `${options.bucket}:${ip}`;
+    let entry = entries.get(key);
+    if (!entry || entry.resetAt <= now) {
+      entry = { count: 0, resetAt: now + options.windowMs };
+      entries.set(key, entry);
+    }
+
+    if (entry.count >= options.limit) {
+      const retryAfter = Math.max(1, Math.ceil((entry.resetAt - now) / 1000));
+      response.setHeader("Retry-After", String(retryAfter));
+      response.setHeader("Cache-Control", "no-store");
+      response.status(429).json({ error: options.message });
+      return;
+    }
+
+    entry.count += 1;
+    if (entries.size > 2000) {
+      for (const [entryKey, value] of entries) {
+        if (value.resetAt <= now) entries.delete(entryKey);
+      }
+    }
+    next();
+  };
+}
+
+// In-memory limits protect a single server instance. Multi-instance hosting
+// should use a shared rate-limit store (for example Redis).
+const apiLimiter = createRateLimiter({
+  bucket: "api",
+  limit: 180,
+  windowMs: 60_000,
+  message: "درخواست‌های زیادی در یک دقیقه ارسال شده است. کمی بعد دوباره تلاش کن.",
+});
+const loginLimiter = createRateLimiter({
+  bucket: "login",
+  limit: 20,
+  windowMs: 15 * 60_000,
+  message: "تلاش‌های ورود بیش از حد شده است. پانزده دقیقه بعد دوباره تلاش کن.",
+});
+const registerLimiter = createRateLimiter({
+  bucket: "register",
+  limit: 8,
+  windowMs: 15 * 60_000,
+  message: "تعداد درخواست‌های ساخت حساب زیاد است. کمی بعد دوباره تلاش کن.",
+});
+const resetRequestLimiter = createRateLimiter({
+  bucket: "password-reset-request",
+  limit: 4,
+  windowMs: 15 * 60_000,
+  message: "درخواست‌های بازیابی رمز زیاد شده است. کمی بعد دوباره تلاش کن.",
+});
+const resetVerifyLimiter = createRateLimiter({
+  bucket: "password-reset-verify",
+  limit: 10,
+  windowMs: 15 * 60_000,
+  message: "تعداد تلاش‌های واردکردن کد زیاد شده است. کمی بعد دوباره تلاش کن.",
+});
+const aiLimiter = createRateLimiter({
+  bucket: "ai",
+  limit: 30,
+  windowMs: 60_000,
+  message: "برای جلوگیری از مصرف ناخواستهٔ اعتبار، کمی صبر کن و دوباره تلاش کن.",
+});
+
+app.use("/_api", apiLimiter);
 
 // The existing handlers consume the original request body through Request.text().
 app.use(express.raw({ type: "*/*", limit: "20mb" }));
@@ -102,19 +191,19 @@ app.get("/healthz", async (_request, response) => {
 // Register method-aware handlers so the same vocabulary path supports GET and POST.
 app.get("/_api/auth/session", bridge(session));
 app.get("/_api/vocabulary", bridge(getVocabulary));
-app.post("/_api/auth/login_with_password", bridge(login));
-app.post("/_api/auth/register_with_password", bridge(register));
+app.post("/_api/auth/login_with_password", loginLimiter, bridge(login));
+app.post("/_api/auth/register_with_password", registerLimiter, bridge(register));
 app.post("/_api/auth/logout", bridge(logout));
-app.post("/_api/auth/request_password_reset", bridge(requestPasswordReset));
-app.post("/_api/auth/reset_password", bridge(resetPassword));
+app.post("/_api/auth/request_password_reset", resetRequestLimiter, bridge(requestPasswordReset));
+app.post("/_api/auth/reset_password", resetVerifyLimiter, bridge(resetPassword));
 app.post("/_api/vocabulary", bridge(postVocabulary));
 app.get("/_api/chat/conversations", bridge(listChatConversations));
 app.get("/_api/chat/history", bridge(getChatHistory));
-app.post("/_api/chat/send", bridge(sendChatMessage));
-app.post("/_api/chat/review", bridge(reviewChat));
-app.post("/_api/language/translate", bridge(translateText));
-app.post("/_api/grammar/generate", bridge(generateGrammarLesson));
-app.post("/_api/library/import", bridge(importLibraryContent));
+app.post("/_api/chat/send", aiLimiter, bridge(sendChatMessage));
+app.post("/_api/chat/review", aiLimiter, bridge(reviewChat));
+app.post("/_api/language/translate", aiLimiter, bridge(translateText));
+app.post("/_api/grammar/generate", aiLimiter, bridge(generateGrammarLesson));
+app.post("/_api/library/import", aiLimiter, bridge(importLibraryContent));
 
 app.use("/_api", (_request, response) => {
   response.status(501).json({
