@@ -26,7 +26,7 @@ The app includes an **optional on-device neural voice** for Spain Spanish:
 - Model: PocketTTS Spanish bundle, Spain Spanish (`es-ES`), documented voice ID `lola`, approximately 121 MB.
 - The model is downloaded only after the learner activates it from Settings.
 - Once available, spoken text is synthesized locally; no per-play TTS API charge is used.
-- Learners can activate the bundled `lola` voice and play a sample before practising. Male lines in the two-speaker dialogue studio continue using a selected device voice for now.
+- Learners can activate the bundled `lola` voice and play a sample before practising. Female narration in stories and the reading tools uses Lola when enabled. Male lines in the two-speaker dialogue studio continue using a selected device voice.
 - The browser still has the device's Speech Synthesis voice as a fallback if neural TTS is unavailable.
 - Speech text is processed on-device. MediaPipe's SDK may send performance and usage metrics; see the linked privacy notice in the source documentation.
 
