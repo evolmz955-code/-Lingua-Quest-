@@ -103,7 +103,7 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
     } catch {
       // The current page can still use the loaded model for this session.
     }
-    return (getNaturalSpanishVoiceId() === "lola" ? "Lola" : "Alba") + " · PocketTTS · es-ES";
+    return "Lola · PocketTTS · es-ES";
   } catch (error) {
     neuralEnginePromise = null;
     throw new Error(
