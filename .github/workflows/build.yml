@@ -16,7 +16,9 @@ jobs:
           node-version: 22
       - name: Install dependencies
         run: npm install
-      - name: TypeScript check
+      - name: TypeScript check (frontend)
         run: npm run typecheck
+      - name: TypeScript check (backend)
+        run: npm run typecheck:server
       - name: Build frontend
         run: npm run build
