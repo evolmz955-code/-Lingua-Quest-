@@ -1,10 +1,8 @@
 type VoiceGender = "female" | "male";
-export type NaturalSpanishVoiceId = "lola" | "alba";
 
 type NeuralSpeechEngine = import("@mediapipe/tasks-audio").TextToSpeech;
 
 const NATURAL_VOICE_ENABLED_KEY = "lingua-quest-natural-es-es-enabled";
-const NATURAL_VOICE_ID_KEY = "lingua-quest-natural-es-es-voice";
 const POCKET_TTS_MODEL_URL =
   "https://huggingface.co/litert-community/pocket-tts/resolve/main/pocket_tts_es_int8.litertlm";
 const MEDIAPIPE_WASM_URL =
@@ -51,7 +49,7 @@ function chooseSpanishVoice(
 /**
  * The model is deliberately opt-in: the Spanish bundle is approximately 121 MB.
  * Text synthesis then runs locally, with no per-play API charge.
- * Spanish (es-ES) voice IDs: Lola (default) and Alba.
+ * The documented Spanish (es-ES) voice in this bundle is Lola.
  */
 export function isNaturalSpanishVoiceEnabled(): boolean {
   if (typeof window === "undefined") return false;
@@ -64,24 +62,6 @@ export function isNaturalSpanishVoiceEnabled(): boolean {
 
 export function isNaturalSpanishVoiceReady(): boolean {
   return neuralEngine !== null;
-}
-
-export function getNaturalSpanishVoiceId(): NaturalSpanishVoiceId {
-  if (typeof window === "undefined") return "lola";
-  try {
-    return window.localStorage.getItem(NATURAL_VOICE_ID_KEY) === "alba" ? "alba" : "lola";
-  } catch {
-    return "lola";
-  }
-}
-
-export function setNaturalSpanishVoiceId(voiceId: NaturalSpanishVoiceId): void {
-  if (typeof window === "undefined") return;
-  try {
-    window.localStorage.setItem(NATURAL_VOICE_ID_KEY, voiceId);
-  } catch {
-    // Voice choice still applies to the current session via the next read.
-  }
 }
 
 export function disableNaturalSpanishVoice(): void {
@@ -110,7 +90,7 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
           modelAssetPath: POCKET_TTS_MODEL_URL,
           delegate: "CPU",
         },
-        defaultVoiceId: getNaturalSpanishVoiceId(),
+        defaultVoiceId: "lola",
         defaultLocale: "es-ES",
       });
     })();
@@ -123,7 +103,7 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
     } catch {
       // The current page can still use the loaded model for this session.
     }
-    return `${getNaturalSpanishVoiceId() === "lola" ? "Lola" : "Alba"} · PocketTTS · es-ES`;
+    return "Lola · PocketTTS · es-ES";
   } catch (error) {
     neuralEnginePromise = null;
     throw new Error(
@@ -146,7 +126,7 @@ async function playNeuralSpanish(
 
   try {
     const result = await neuralEngine.synthesize(text, {
-      voiceId: getNaturalSpanishVoiceId(),
+      voiceId: "lola",
     });
     const buffer = context.createBuffer(1, result.samples.length, result.sampleRateHz);
     buffer.getChannelData(0).set(result.samples);
