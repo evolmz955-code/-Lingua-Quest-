@@ -83,7 +83,7 @@ export async function setServerSession(
   })
     .setProtectedHeader({ alg: "HS256" })
     .setIssuedAt()
-    .setExpirationTime("1d")
+    .setExpirationTime("7d")
     .sign(encoder.encode(secret));
 
   const cookieValue = [
@@ -103,7 +103,7 @@ export function clearServerSession(response: Response) {
   const cookieValue = [
     `${CookieName}=`,
     "HttpOnly",
-    "Secure",
+    ...(secureCookie ? ["Secure"] : []),
     "SameSite=Lax",
     "Path=/",
     "Max-Age=0", // Expire immediately
