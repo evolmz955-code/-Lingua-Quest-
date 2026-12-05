@@ -1,0 +1,65 @@
+name: Import Floot static assets
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  import-assets:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: true
+      - name: Download original static assets
+        env:
+          ASSET_HOST: https://cb9f20dd-6a1d-425b-bb29-c93a0ce087af.sandbox.floot.app
+        run: |
+          mkdir -p public/_cdn/static
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/0484cb53-5cc1-4012-b904-d025252b69ce.png" --output "public/_cdn/static/0484cb53-5cc1-4012-b904-d025252b69ce.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/3d7f0d10-0149-482a-9ab5-ef7cbb18ed76.png" --output "public/_cdn/static/3d7f0d10-0149-482a-9ab5-ef7cbb18ed76.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/5d70b536-cafd-453b-9554-e42df5d1e4fe.png" --output "public/_cdn/static/5d70b536-cafd-453b-9554-e42df5d1e4fe.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/6297bb52-d899-47c0-be5b-a8f709b67780.png" --output "public/_cdn/static/6297bb52-d899-47c0-be5b-a8f709b67780.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/65069a25-9a3d-410b-8b15-6b9b8b1fba14.png" --output "public/_cdn/static/65069a25-9a3d-410b-8b15-6b9b8b1fba14.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/882398ff-ecf8-4c43-820c-a88aaa51ae8d.png" --output "public/_cdn/static/882398ff-ecf8-4c43-820c-a88aaa51ae8d.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/89bec298-448c-492c-8ad5-f247d8d02c16.png" --output "public/_cdn/static/89bec298-448c-492c-8ad5-f247d8d02c16.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/9b310f83-d0c2-4f96-8d21-b5018911746e.png" --output "public/_cdn/static/9b310f83-d0c2-4f96-8d21-b5018911746e.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/bb4a5f0d-c503-47aa-8601-83f47784831a.png" --output "public/_cdn/static/bb4a5f0d-c503-47aa-8601-83f47784831a.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/bb750657-d156-489a-8e8e-3048d8f96b8c.png" --output "public/_cdn/static/bb750657-d156-489a-8e8e-3048d8f96b8c.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/bcb5961d-0975-42bd-9d3e-aad786fd1ef7.png" --output "public/_cdn/static/bcb5961d-0975-42bd-9d3e-aad786fd1ef7.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/c0647cdf-e2ad-4a1e-ba85-2851ac34a071.png" --output "public/_cdn/static/c0647cdf-e2ad-4a1e-ba85-2851ac34a071.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/companion-dragon-transparent.png" --output "public/_cdn/static/companion-dragon-transparent.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/companion-fox-clean-transparent.png" --output "public/_cdn/static/companion-fox-clean-transparent.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/companion-fox-transparent.png" --output "public/_cdn/static/companion-fox-transparent.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/companion-owl-transparent.png" --output "public/_cdn/static/companion-owl-transparent.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/e25fdb79-f28f-4f33-aefe-ee101dc012ca-companion-owl-transparent.png" --output "public/_cdn/static/e25fdb79-f28f-4f33-aefe-ee101dc012ca-companion-owl-transparent.png"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/kokoro-browser-1.2.1.js" --output "public/_cdn/static/kokoro-browser-1.2.1.js"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/kokoro-browser-global-1.2.1.js" --output "public/_cdn/static/kokoro-browser-global-1.2.1.js"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/kokoro-browser-spanish-1.2.1.js" --output "public/_cdn/static/kokoro-browser-spanish-1.2.1.js"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-grammar-examples.wav" --output "public/_cdn/static/lingua-quest-grammar-examples.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-story-a1-female.wav" --output "public/_cdn/static/lingua-quest-story-a1-female.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-story-a1.wav" --output "public/_cdn/static/lingua-quest-story-a1.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-story-a2-female.wav" --output "public/_cdn/static/lingua-quest-story-a2-female.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-story-a2.wav" --output "public/_cdn/static/lingua-quest-story-a2.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-story-b1-female.wav" --output "public/_cdn/static/lingua-quest-story-b1-female.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-story-b1.wav" --output "public/_cdn/static/lingua-quest-story-b1.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-story-b2-female.wav" --output "public/_cdn/static/lingua-quest-story-b2-female.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-story-b2.wav" --output "public/_cdn/static/lingua-quest-story-b2.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-studio-default.wav" --output "public/_cdn/static/lingua-quest-studio-default.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/lingua-quest-words.wav" --output "public/_cdn/static/lingua-quest-words.wav"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/pocket-tts-binary.js" --output "public/_cdn/static/pocket-tts-binary.js"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/pocket-tts-tokenizer.js" --output "public/_cdn/static/pocket-tts-tokenizer.js"
+          curl --fail --location --silent --show-error "$ASSET_HOST/_cdn/static/pocket-tts-worker.js" --output "public/_cdn/static/pocket-tts-worker.js"
+      - name: Commit imported assets
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add public/_cdn/static
+          if git diff --cached --quiet; then
+            echo "Assets are already up to date."
+            exit 0
+          fi
+          git commit -m "Import static assets from Floot storage"
+          git push
