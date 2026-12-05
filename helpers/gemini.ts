@@ -1,6 +1,17 @@
-export class GeminiServiceError extends Error {
-  constructor(message: string) {
+export class GeminiApiError extends Error {
+  readonly status: number;
+
+  constructor(message: string, status = 503) {
     super(message);
+    this.name = "GeminiApiError";
+    this.status = status;
+  }
+}
+
+// Backward-compatible name for any endpoint using the earlier error export.
+export class GeminiServiceError extends GeminiApiError {
+  constructor(message: string, status = 503) {
+    super(message, status);
     this.name = "GeminiServiceError";
   }
 }
@@ -10,7 +21,7 @@ export type GeminiTurn = { role: GeminiRole; text: string };
 
 export type GeminiGenerateOptions = {
   systemInstruction: string;
-  contents: GeminiTurn[];
+  turns: GeminiTurn[];
   maxOutputTokens?: number;
   temperature?: number;
   responseMimeType?: "application/json" | "text/plain";
@@ -28,29 +39,32 @@ type GeminiResponse = {
 function getModel(): string {
   const model = (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
   if (!/^gemini-[a-zA-Z0-9._-]+$/.test(model)) {
-    throw new GeminiServiceError("GEMINI_MODEL contains an invalid model identifier.");
+    throw new GeminiApiError("GEMINI_MODEL contains an invalid model identifier.", 500);
   }
   return model;
 }
 
 export async function generateGeminiText(
   options: GeminiGenerateOptions,
-): Promise<string> {
+): Promise<{ text: string }> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    throw new GeminiServiceError(
+    throw new GeminiApiError(
       "سرویس هوش مصنوعی هنوز وصل نشده است. مدیر برنامه باید GEMINI_API_KEY را در تنظیمات سرور وارد کند.",
+      503,
     );
   }
-  if (!options.contents.length) {
-    throw new GeminiServiceError("Gemini request must contain at least one conversation turn.");
+  if (!options.turns.length) {
+    throw new GeminiApiError("Gemini request must contain at least one conversation turn.", 400);
   }
 
   const model = getModel();
   const generationConfig: Record<string, unknown> = {
-    temperature: options.temperature ?? 0.35,
     maxOutputTokens: options.maxOutputTokens ?? 1200,
   };
+  if (typeof options.temperature === "number") {
+    generationConfig.temperature = options.temperature;
+  }
   if (options.responseMimeType) {
     generationConfig.responseMimeType = options.responseMimeType;
   }
@@ -69,7 +83,7 @@ export async function generateGeminiText(
           systemInstruction: {
             parts: [{ text: options.systemInstruction }],
           },
-          contents: options.contents.map(turn => ({
+          contents: options.turns.map(turn => ({
             role: turn.role,
             parts: [{ text: turn.text }],
           })),
@@ -80,22 +94,22 @@ export async function generateGeminiText(
     );
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError") {
-      throw new GeminiServiceError("پاسخ هوش مصنوعی بیش از حد طول کشید. دوباره امتحان کن.");
+      throw new GeminiApiError("پاسخ هوش مصنوعی بیش از حد طول کشید. دوباره امتحان کن.", 504);
     }
-    throw new GeminiServiceError("اتصال به سرویس هوش مصنوعی ناموفق بود. اتصال سرور را بررسی کن.");
+    throw new GeminiApiError("اتصال به سرویس هوش مصنوعی ناموفق بود. اتصال سرور را بررسی کن.", 502);
   }
 
   const payload = await response.json().catch(() => ({} as GeminiResponse)) as GeminiResponse;
   if (!response.ok) {
-    const message = payload.error?.message || `Gemini API returned HTTP ${response.status}.`;
-    console.error("Gemini API request failed:", response.status, message);
+    // Do not return Google's raw error message: it may disclose project or key metadata.
+    console.error("Gemini API request failed:", response.status, payload.error?.status || "unknown");
     if (response.status === 401 || response.status === 403) {
-      throw new GeminiServiceError("کلید Gemini معتبر نیست یا دسترسی این پروژه فعال نشده است.");
+      throw new GeminiApiError("کلید Gemini معتبر نیست یا دسترسی این پروژه فعال نشده است.", 503);
     }
     if (response.status === 429) {
-      throw new GeminiServiceError("سهمیه یا محدودیت درخواست هوش مصنوعی پر شده است. کمی بعد دوباره امتحان کن.");
+      throw new GeminiApiError("سهمیه یا محدودیت درخواست هوش مصنوعی پر شده است. کمی بعد دوباره امتحان کن.", 429);
     }
-    throw new GeminiServiceError("سرویس هوش مصنوعی پاسخ نداد. تنظیمات مدل و API key را بررسی کن.");
+    throw new GeminiApiError("سرویس هوش مصنوعی پاسخ نداد. تنظیمات مدل و API key را بررسی کن.", 502);
   }
 
   const candidate = payload.candidates?.[0];
@@ -106,7 +120,7 @@ export async function generateGeminiText(
 
   if (!text) {
     console.error("Gemini returned no text. finishReason:", candidate?.finishReason);
-    throw new GeminiServiceError("پاسخ هوش مصنوعی خالی بود یا به‌دلیل محدودیت ایمنی متوقف شد.");
+    throw new GeminiApiError("پاسخ هوش مصنوعی خالی بود یا به‌دلیل محدودیت ایمنی متوقف شد.", 502);
   }
-  return text;
+  return { text };
 }
