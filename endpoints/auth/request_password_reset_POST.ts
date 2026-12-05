@@ -46,7 +46,8 @@ export async function handle(request: Request): Promise<Response> {
       .executeTakeFirst();
 
     if (Number(recent?.count || 0) >= MAX_CODES_PER_HOUR) {
-      return response({ message: "Too many reset requests. Please try again later." }, 429);
+      // Return the same result as an unknown email to avoid account enumeration.
+      return response({ ok: true });
     }
 
     const code = randomInt(0, 100_000_000).toString().padStart(8, "0");
