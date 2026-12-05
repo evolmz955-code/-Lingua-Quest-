@@ -1,0 +1,33 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "skipLibCheck": true,
+    "strict": false,
+    "noEmit": true,
+    "jsx": "react-jsx",
+    "types": ["node"]
+  },
+  "include": [
+    "server/**/*.ts",
+    "endpoints/auth/login_with_password_POST.ts",
+    "endpoints/auth/register_with_password_POST.ts",
+    "endpoints/auth/session_GET.ts",
+    "endpoints/auth/logout_POST.ts",
+    "endpoints/auth/*.schema.ts",
+    "endpoints/vocabulary_GET.ts",
+    "endpoints/vocabulary_POST.ts",
+    "endpoints/vocabulary_GET.schema.ts",
+    "endpoints/vocabulary_POST.schema.ts",
+    "helpers/db.tsx",
+    "helpers/schema.tsx",
+    "helpers/getSetServerSession.tsx",
+    "helpers/getServerUserSession.tsx",
+    "helpers/generatePasswordHash.tsx",
+    "helpers/User.tsx"
+  ]
+}
