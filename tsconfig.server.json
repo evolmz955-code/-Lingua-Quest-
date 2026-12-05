@@ -17,6 +17,8 @@
     "endpoints/auth/login_with_password_POST.ts",
     "endpoints/auth/register_with_password_POST.ts",
     "endpoints/auth/session_GET.ts",
+    "endpoints/auth/request_password_reset_POST.ts",
+    "endpoints/auth/reset_password_POST.ts",
     "endpoints/auth/logout_POST.ts",
     "endpoints/auth/*.schema.ts",
     "endpoints/vocabulary_GET.ts",
