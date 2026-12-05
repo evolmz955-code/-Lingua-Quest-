@@ -199,11 +199,15 @@ export default function HomePage() {
   });
 
   useEffect(() => {
+    if (authState.type === "loading") return;
+
     if (authState.type !== "authenticated") {
       try {
         const saved = JSON.parse(localStorage.getItem(LOCAL_VOCABULARY_KEY) || "[]");
         const localWords = Array.isArray(saved) ? saved.filter((word: any) =>
-          word && typeof word.spanish === "string" && typeof word.persian === "string"
+          word && typeof word.id === "string" && word.id.startsWith("local-")
+          && typeof word.spanish === "string" && word.spanish.trim()
+          && typeof word.persian === "string" && word.persian.trim()
         ) as Word[] : [];
         setWords(includeStarterSlang([...starterWords, ...localWords]));
       } catch {
@@ -214,12 +218,72 @@ export default function HomePage() {
     }
 
     let cancelled = false;
-    setLoadingWords(true);
-    getVocabulary().then(result => {
-      if (!cancelled) setWords(result.words.length ? includeStarterSlang(result.words.map(w => ({ ...w, id: String(w.id), example: w.example || "" }))) : starterWords);
-    }).catch(error => {
-      if (!cancelled) setWordError(error instanceof Error ? error.message : "بارگذاری واژه‌ها ناموفق بود.");
-    }).finally(() => { if (!cancelled) setLoadingWords(false); });
+    const loadAndMigrateVocabulary = async () => {
+      setLoadingWords(true);
+      setWordError("");
+      try {
+        const saved = JSON.parse(localStorage.getItem(LOCAL_VOCABULARY_KEY) || "[]");
+        const localWords: Word[] = Array.isArray(saved) ? saved.filter((word: any) =>
+          word && typeof word.id === "string" && word.id.startsWith("local-")
+          && typeof word.spanish === "string" && word.spanish.trim()
+          && typeof word.persian === "string" && word.persian.trim()
+        ) : [];
+
+        let result = await getVocabulary();
+        if (localWords.length) {
+          const knownWords = new Set(result.words.map(word => word.spanish.trim().toLocaleLowerCase()));
+          const pendingWords = localWords.filter(word => {
+            const key = word.spanish.trim().toLocaleLowerCase();
+            if (knownWords.has(key)) return false;
+            knownWords.add(key);
+            return true;
+          });
+
+          // The API accepts at most 30 words per batch. Keep the local copy
+          // until every batch succeeds, so a failed transfer can be retried.
+          for (let index = 0; index < pendingWords.length; index += 30) {
+            const batch = pendingWords.slice(index, index + 30);
+            await postVocabulary({
+              action: "bulkAdd",
+              words: batch.map(word => ({
+                spanish: word.spanish.trim(),
+                persian: word.persian.trim(),
+                english: word.english || undefined,
+                example: word.example || undefined,
+                tag: word.tag || "واژه‌های من",
+              })),
+            });
+          }
+
+          // Existing account words are treated as already migrated; clear the
+          // guest copy only after all required inserts have completed.
+          localStorage.removeItem(LOCAL_VOCABULARY_KEY);
+          result = await getVocabulary();
+        }
+
+        if (!cancelled) {
+          setWords(result.words.length
+            ? includeStarterSlang(result.words.map(w => ({ ...w, id: String(w.id), example: w.example || "" })))
+            : starterWords);
+          if (localWords.length) {
+            setToast(localWords.length === 1
+              ? "واژهٔ مهمان به حساب کاربری‌ات منتقل شد."
+              : `${localWords.length} واژهٔ مهمان به حساب کاربری‌ات منتقل شدند.`);
+            window.setTimeout(() => setToast(""), 3200);
+          }
+        }
+      } catch (error) {
+        if (!cancelled) {
+          setWordError(error instanceof Error
+            ? `انتقال یا بارگذاری واژه‌ها ناموفق بود؛ نسخهٔ محلی حذف نشده و می‌توانی دوباره تلاش کنی. ${error.message}`
+            : "انتقال یا بارگذاری واژه‌ها ناموفق بود؛ نسخهٔ محلی حذف نشده است.");
+        }
+      } finally {
+        if (!cancelled) setLoadingWords(false);
+      }
+    };
+
+    void loadAndMigrateVocabulary();
     return () => { cancelled = true; };
   }, [authState.type]);
 
