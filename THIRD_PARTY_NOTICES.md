@@ -5,7 +5,7 @@
 - Model bundle: `pocket_tts_es_int8.litertlm`
 - Model repository: https://huggingface.co/litert-community/pocket-tts
 - Language / bundled voice: Spanish (Spain), `es-ES` / `lola`
-- Approximate download size: 126 MB
+- Approximate download size: 121 MB
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 - Attribution: PocketTTS by Kyutai. The LiteRT model bundle is distributed through the LiteRT Community model repository.
 
