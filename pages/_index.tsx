@@ -55,6 +55,7 @@ const starterWords: Word[] = [
 ];
 
 const includeStarterSlang = (saved: Word[]) => [...saved, ...starterWords.filter(word => word.tag.includes("Slang") && !saved.some(item => item.spanish === word.spanish))];
+const LOCAL_VOCABULARY_KEY = "lingua-quest-vocabulary";
 
 const defaultStudioScript = "A: ¡Buenas! ¿Qué tal ha ido el día?\nB: Muy bien, gracias. He estado estudiando español.\nA: ¡Qué bien! ¿Quieres tomar un café?";
 const defaultStudioAudio = {
@@ -195,7 +196,20 @@ export default function HomePage() {
   });
 
   useEffect(() => {
-    if (authState.type !== "authenticated") return;
+    if (authState.type !== "authenticated") {
+      try {
+        const saved = JSON.parse(localStorage.getItem(LOCAL_VOCABULARY_KEY) || "[]");
+        const localWords = Array.isArray(saved) ? saved.filter((word: any) =>
+          word && typeof word.spanish === "string" && typeof word.persian === "string"
+        ) as Word[] : [];
+        setWords(includeStarterSlang([...starterWords, ...localWords]));
+      } catch {
+        setWords(starterWords);
+      }
+      setLoadingWords(false);
+      return;
+    }
+
     let cancelled = false;
     setLoadingWords(true);
     getVocabulary().then(result => {
@@ -372,24 +386,49 @@ export default function HomePage() {
 
   const addWord = async () => {
     if (!newSpanish.trim() || !newPersian.trim()) return;
-    if (authState.type !== "authenticated") { setWordError("برای ذخیرهٔ دائمی واژه‌ها ابتدا وارد حساب شو."); return; }
     setSavingWord(true); setWordError("");
     try {
-      await postVocabulary({ action: "add", spanish: newSpanish.trim(), persian: newPersian.trim(), english: newEnglish.trim() || undefined, example: newExample.trim() || undefined });
-      const result = await getVocabulary();
-      setWords(includeStarterSlang(result.words.map(w => ({ ...w, id: String(w.id), example: w.example || "" }))));
-      setNewSpanish(""); setNewPersian(""); setNewEnglish(""); setNewExample(""); setShowAdd(false); setToast("واژه با موفقیت در حساب تو ذخیره شد!");
-      window.setTimeout(() => setToast(""), 2600);
+      if (authState.type === "authenticated") {
+        await postVocabulary({ action: "add", spanish: newSpanish.trim(), persian: newPersian.trim(), english: newEnglish.trim() || undefined, example: newExample.trim() || undefined });
+        const result = await getVocabulary();
+        setWords(includeStarterSlang(result.words.map(w => ({ ...w, id: String(w.id), example: w.example || "" }))));
+        setToast("واژه با موفقیت در حساب تو ذخیره شد!");
+      } else {
+        const localWord: Word = {
+          id: `local-${Date.now()}`,
+          spanish: newSpanish.trim(),
+          persian: newPersian.trim(),
+          english: newEnglish.trim() || undefined,
+          example: newExample.trim(),
+          tag: "واژه‌های من",
+        };
+        const nextWords = [...words, localWord];
+        setWords(nextWords);
+        const localWords = nextWords.filter(word => typeof word.id === "string" && word.id.startsWith("local-"));
+        localStorage.setItem(LOCAL_VOCABULARY_KEY, JSON.stringify(localWords));
+        setToast("واژه روی همین دستگاه ذخیره شد؛ فعلاً بین دستگاه‌ها همگام نمی‌شود.");
+      }
+      setNewSpanish(""); setNewPersian(""); setNewEnglish(""); setNewExample(""); setShowAdd(false);
+      window.setTimeout(() => setToast(""), 3200);
     } catch (error) { setWordError(error instanceof Error ? error.message : "ذخیره واژه انجام نشد."); }
     finally { setSavingWord(false); }
   };
 
   const removeWord = async (id: number | string) => {
-    if (authState.type !== "authenticated" || typeof id === "number") return;
+    if (typeof id === "number") return;
     try {
-      await postVocabulary({ action: "delete", id: String(id) });
-      const result = await getVocabulary();
-      setWords(includeStarterSlang(result.words.map(w => ({ ...w, id: String(w.id), example: w.example || "" }))));
+      if (authState.type === "authenticated") {
+        await postVocabulary({ action: "delete", id: String(id) });
+        const result = await getVocabulary();
+        setWords(includeStarterSlang(result.words.map(w => ({ ...w, id: String(w.id), example: w.example || "" }))));
+      } else {
+        const nextWords = words.filter(word => word.id !== id);
+        setWords(nextWords);
+        localStorage.setItem(
+          LOCAL_VOCABULARY_KEY,
+          JSON.stringify(nextWords.filter(word => typeof word.id === "string" && word.id.startsWith("local-")))
+        );
+      }
       setToast("واژه از گنجینه حذف شد."); window.setTimeout(() => setToast(""), 2200);
     } catch (error) { setWordError(error instanceof Error ? error.message : "حذف واژه انجام نشد."); }
   };
@@ -596,7 +635,7 @@ export default function HomePage() {
 
       <nav className={`${styles.mobileNav} ${layoutStyles.wide}`}>{navItems.slice(0, 7).map(item => {const Icon = item.icon; return <button key={item.id} onClick={() => goTo(item.id)} className={active === item.id ? styles.mobileActive : ""}><Icon size={19} /><span>{navigationLabels[uiLanguage][item.id] || item.label}</span></button>;})}</nav>
 
-      {showAdd && <div className={styles.modalBackdrop} onClick={() => setShowAdd(false)}><div className={styles.modal} onClick={e => e.stopPropagation()}><div className={styles.modalHead}><div><span className={styles.sectionKicker}>یک کشف تازه</span><h2>افزودن واژه</h2></div><button className={styles.iconButton} onClick={() => setShowAdd(false)}><X size={19} /></button></div>{authState.type === "authenticated" ? <><label>واژه یا عبارت اسپانیایی<Input autoFocus value={newSpanish} onChange={e => setNewSpanish(e.target.value)} placeholder="مثلاً: darse cuenta" /></label><label>معنی فارسی<Input value={newPersian} onChange={e => setNewPersian(e.target.value)} placeholder="مثلاً: متوجه شدن" /></label><label>معنی انگلیسی (اختیاری)<Input value={newEnglish} onChange={e => setNewEnglish(e.target.value)} placeholder="مثلاً: to realise" /></label><label>یک جمله نمونه (اختیاری)<Input value={newExample} onChange={e => setNewExample(e.target.value)} placeholder="Me he dado cuenta del error." /></label>{wordError && <div className={styles.emptyState}>{wordError}</div>}<div className={styles.modalActions}><Button variant="secondary" onClick={() => setShowAdd(false)}>انصراف</Button><Button onClick={addWord} disabled={savingWord || !newSpanish.trim() || !newPersian.trim()}>{savingWord ? "در حال ذخیره..." : <><Plus size={16} /> ذخیره در گنجینه</>}</Button></div><p className={styles.modalNote}>واژه در حساب کاربری تو ذخیره می‌شود و در تمرین‌های واژگان قابل استفاده خواهد بود.</p></> : <><p className={styles.modalNote}>برای ذخیرهٔ دائمی واژه‌ها ابتدا باید حساب کاربری داشته باشی.</p><div className={styles.modalActions}><Button variant="secondary" onClick={() => setShowAdd(false)}>بعداً</Button><Link to="/login" className={styles.textButton}>ورود یا ساخت حساب</Link></div></>}</div></div>}
+      {showAdd && <div className={styles.modalBackdrop} onClick={() => setShowAdd(false)}><div className={styles.modal} onClick={e => e.stopPropagation()}><div className={styles.modalHead}><div><span className={styles.sectionKicker}>یک کشف تازه</span><h2>افزودن واژه</h2></div><button className={styles.iconButton} onClick={() => setShowAdd(false)}><X size={19} /></button></div><><label>واژه یا عبارت اسپانیایی<Input autoFocus value={newSpanish} onChange={e => setNewSpanish(e.target.value)} placeholder="مثلاً: darse cuenta" /></label><label>معنی فارسی<Input value={newPersian} onChange={e => setNewPersian(e.target.value)} placeholder="مثلاً: متوجه شدن" /></label><label>معنی انگلیسی (اختیاری)<Input value={newEnglish} onChange={e => setNewEnglish(e.target.value)} placeholder="مثلاً: to realise" /></label><label>یک جمله نمونه (اختیاری)<Input value={newExample} onChange={e => setNewExample(e.target.value)} placeholder="Me he dado cuenta del error." /></label>{wordError && <div className={styles.emptyState}>{wordError}</div>}<div className={styles.modalActions}><Button variant="secondary" onClick={() => setShowAdd(false)}>انصراف</Button><Button onClick={addWord} disabled={savingWord || !newSpanish.trim() || !newPersian.trim()}>{savingWord ? "در حال ذخیره..." : <><Plus size={16} /> ذخیره در گنجینه</>}</Button></div><p className={styles.modalNote}>{authState.type === "authenticated" ? "واژه در حساب کاربری تو ذخیره می‌شود." : "در حالت مهمان، واژه فقط روی همین دستگاه ذخیره می‌شود و پس از ورود خودکار همگام نمی‌شود."} واژه‌های اضافه‌شده در تمرین‌ها هم استفاده خواهند شد.</p></></div></div>}
       {toast && <div className={styles.toast}><Check size={16} />{toast}</div>}
     </div>
   );
