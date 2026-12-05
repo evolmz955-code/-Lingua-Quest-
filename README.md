@@ -42,7 +42,7 @@ All 34 original static image, audio and legacy speech assets have been copied to
 
 ### Standalone backend configuration
 
-Copy `.env.example` to `.env` on the server and set `DATABASE_URL`, a random `JWT_SECRET` of at least 32 characters, and GEMINI_API_KEY. Set GEMINI_MODEL if you want to use a different supported model. Add the SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`) if password reset by email is required. Never commit `.env` or its secrets. Create a fresh database and apply both migrations in order: `migrations/001_core_schema.sql` followed by `migrations/002_chat_tables.sql`. They create empty tables and do not copy any Floot user records or conversations.
+Copy `.env.example` to `.env` on the server and set `DATABASE_URL`, a random `JWT_SECRET` of at least 32 characters, and GEMINI_API_KEY. Set GEMINI_MODEL if you want to use a different supported model. Add the SMTP settings (`SMTP_HOST`, `SMTP_PORT`, `SMTP_USER`, `SMTP_PASSWORD`, `MAIL_FROM`) if password reset by email is required. Set `TRUST_PROXY=1` only when your host places exactly one trusted reverse proxy in front of the app; otherwise leave it at `0`. Never commit `.env` or its secrets. Create a fresh database and apply both migrations in order: `migrations/001_core_schema.sql` followed by `migrations/002_chat_tables.sql`. They create empty tables and do not copy any Floot user records or conversations.
 
 Run the app with `npm install`, `npm run build`, then `npm start`. For local development, `npm run dev` starts the API and Vite frontend together.
 
