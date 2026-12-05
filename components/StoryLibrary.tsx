@@ -2,6 +2,7 @@ import React, { useEffect, useMemo, useRef, useState } from "react";
 import { BookOpen, Pause, Play, Plus, SkipBack, SkipForward, Square, Volume2 } from "lucide-react";
 import { Button } from "./Button";
 import PdfLearningImporter from "./PdfLearningImporter";
+import InteractiveSpanishText from "./InteractiveSpanishText";
 import styles from "./StoryLibrary.module.css";
 import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish, isNaturalSpanishVoiceEnabled } from "../helpers/localSpeech";
 
@@ -143,9 +144,9 @@ const femaleBuiltInAudio: Record<string, { url: string; timings: { start: number
   "story-b2": { url: "/_cdn/static/lingua-quest-story-b2-female.wav", timings: [{ start: 0, end: 5 }, { start: 6.3, end: 10.3 }, { start: 11.8, end: 17.7 }, { start: 19.1, end: 23.7 }, { start: 24.7, end: 30.4 }, { start: 32.1, end: 38 }, { start: 39.4, end: 45.7 }] },
 };
 
-type Props = { soundEnabled: boolean; uiLanguage?: "fa" | "en" | "es" };
+type Props = { soundEnabled: boolean; uiLanguage?: "fa" | "en" | "es"; canTranslate?: boolean; onAddWord: (spanish: string, persian: string, example: string) => Promise<void> };
 
-export default function StoryLibrary({ soundEnabled, uiLanguage = "fa" }: Props) {
+export default function StoryLibrary({ soundEnabled, uiLanguage = "fa", canTranslate = true, onAddWord }: Props) {
   const [stories, setStories] = useState<Story[]>(() => {
     try {
       const saved = typeof window !== "undefined" ? JSON.parse(localStorage.getItem("lingua-quest-stories") || "[]") : [];
@@ -341,7 +342,7 @@ export default function StoryLibrary({ soundEnabled, uiLanguage = "fa" }: Props)
             <div className={styles.seekRow}><span>{premiumActive ? `${audioTime.toFixed(0)}s` : `${currentIndex + 1} / ${selectedStory.sentences.length}`}</span><input aria-label="جست‌وجو در فایل صوتی" type="range" min="0" max={premiumActive ? Math.max(1, audioDuration) : Math.max(0, selectedStory.sentences.length - 1)} step={premiumActive ? 0.1 : 1} value={premiumActive ? Math.min(audioTime, Math.max(1, audioDuration)) : currentIndex} onChange={event => premiumActive && audioRef.current ? (audioRef.current.currentTime = Number(event.target.value), setAudioTime(Number(event.target.value))) : jumpTo(Number(event.target.value))}/><span>{premiumActive && audioDuration ? `${audioDuration.toFixed(0)}s` : "پرش بین جمله‌ها"}</span></div>
           </div>
           <div className={styles.sentences}>
-            {selectedStory.sentences.map((sentence, index) => <button key={`${selectedStory.id}-${index}`} onClick={() => jumpTo(index)} className={`${styles.sentence} ${currentIndex === index ? styles.currentSentence : ""}`}><span className={styles.sentenceNo}>{String(index + 1).padStart(2, "0")}</span><span className={styles.sentenceText}><strong lang="es" dir="ltr">{sentence.es}</strong><small dir="rtl">{sentence.fa}</small></span></button>)}
+            {selectedStory.sentences.map((sentence, index) => <div key={`${selectedStory.id}-${index}`} className={`${styles.sentence} ${currentIndex === index ? styles.currentSentence : ""}`}><button type="button" className={styles.sentenceNo} onClick={() => jumpTo(index)} aria-label={`پخش جملهٔ ${index + 1}`}>{String(index + 1).padStart(2, "0")}</button><span className={styles.sentenceText}><InteractiveSpanishText text={sentence.es} className={styles.sentenceSpanish} canTranslate={canTranslate} onAddWord={onAddWord}/><small dir="rtl">{sentence.fa}</small></span></div>)}
           </div>
           {notice && <p className={styles.notice}>{notice}</p>}
           <p className={styles.deviceNote}>داستان‌های آماده فایل صوتی ذخیره‌شده دارند. داستان‌های شخصی و PDF با صدای زنانهٔ طبیعی Lola خوانده می‌شوند، اگر PocketTTS در تنظیمات فعال باشد؛ در غیر این صورت از صدای نصب‌شدهٔ دستگاه استفاده می‌شود. راوی مرد از صدای دستگاه استفاده می‌کند.</p>
