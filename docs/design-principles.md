@@ -1,0 +1,7 @@
+# Lingua Quest — visual principles
+
+Lingua Quest is a moonlit fantasy learning atelier: imaginative, welcoming and polished, never childish or cluttered. **Green is prohibited across the entire interface** — no green, mint, teal, olive or green-tinted success states.
+
+Use the Enchanted Violet Library direction: midnight violet and plum foundations, luminous lilac/orchid surfaces, warm parchment reading panels, rose and peach accents, and restrained antique-gold details. Keep contrast strong and text highly legible. The fox is the primary expressive guide; the owl and tiny lilac dragon are secondary companions. Integrate characters into atmospheric scenes with layered light, orbit/map motifs and floating details — never present them as square app icons. Use rounded editorial cards, subtle depth, gentle motion and a distinctive serif for quest headings with a clear sans-serif for controls and body text. Every success, progress and feedback state must stay within the violet/rose/gold palette.
+
+Persian is the default interface language and must render RTL correctly. Spanish (Spain / es-ES) and English use LTR. Keep mobile layouts first, lightweight images, and avoid loading unused character art. Light mode should feel like a pale lilac storybook; dark mode should feel like a violet night sky.
