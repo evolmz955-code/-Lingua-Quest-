@@ -660,7 +660,7 @@ export default function HomePage() {
     <div><Volume2 size={20}/></div>
     <section><strong>صدای طبیعی اسپانیاییِ اسپانیا</strong><span>PocketTTS · Lola · es-ES</span></section>
   </div>
-  <p className={styles.modalNote}>این گزینه از موتور عصبی آفلاین استفاده می‌کند. بارگیری نخست حدود ۱۲۶ مگابایت است؛ پس از آماده‌سازی، تولید گفتار روی دستگاه انجام می‌شود و هزینهٔ API به‌ازای هر بار پخش ندارد. صدای موجود در این بسته زنانه است؛ خط‌های گویندهٔ مرد در استودیو از صدای دستگاه استفاده می‌کنند.</p>
+  <p className={styles.modalNote}>این گزینه از موتور عصبی آفلاین استفاده می‌کند. بارگیری نخست حدود ۱۲۶ مگابایت است؛ پس از آماده‌سازی، تولید گفتار روی دستگاه انجام می‌شود و هزینهٔ API به‌ازای هر بار پخش ندارد. صدای موجود در این بسته زنانه است؛ خط‌های گویندهٔ مرد در استودیو از صدای دستگاه استفاده می‌کنند. متن برای تولید صدا به سرور ارسال نمی‌شود، اما MediaPipe ممکن است آمار فنی و عملکرد استفاده از SDK را جمع‌آوری کند.</p>
   {naturalVoiceStatus === "loading" && <p className={styles.modalNote}>در حال دریافت و آماده‌سازی مدل؛ صفحه را نبند.</p>}
   {naturalVoiceStatus === "ready" && <p className={styles.modalNote}>صدای طبیعی Lola در این نشست آماده است.</p>}
   {naturalVoiceError && <p className={styles.emptyState}>{naturalVoiceError} صدای دستگاه همچنان به‌عنوان جایگزین در دسترس است.</p>}
