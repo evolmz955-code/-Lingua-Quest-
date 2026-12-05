@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useRef, useState } from "react";
 import { Check, Languages, LoaderCircle, Plus } from "lucide-react";
 import styles from "./InteractiveSpanishText.module.css";
 
@@ -9,7 +9,7 @@ type Props = {
   className?: string;
 };
 
-const tokenPattern = /[\p{Script=Latin}\p{M}]+(?:[’'-][\p{Script=Latin}\p{M}]+)*/gu;
+const tokenPattern = /[\p{Script=Latin}\p{M}]+(?:[’'-][\p{Script=Latin}\p{M}]+)*|\s+|./gu;
 const latinToken = /^[\p{Script=Latin}]/u;
 
 export default function InteractiveSpanishText({
@@ -22,8 +22,10 @@ export default function InteractiveSpanishText({
   const [translation, setTranslation] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "ready" | "saving" | "saved" | "error">("idle");
   const [error, setError] = useState("");
+  const requestId = useRef(0);
 
   const chooseWord = async (word: string) => {
+    const request = ++requestId.current;
     setActiveWord(word);
     setTranslation("");
     setError("");
@@ -45,9 +47,11 @@ export default function InteractiveSpanishText({
       if (!response.ok || !Array.isArray(data.translations) || !data.translations[0]) {
         throw new Error(data.error || "ترجمهٔ این واژه در دسترس نیست.");
       }
+      if (request !== requestId.current) return;
       setTranslation(String(data.translations[0]));
       setStatus("ready");
     } catch (reason) {
+      if (request !== requestId.current) return;
       setStatus("error");
       setError(reason instanceof Error ? reason.message : "ترجمه انجام نشد.");
     }
@@ -55,31 +59,33 @@ export default function InteractiveSpanishText({
 
   const addSelectedWord = async () => {
     if (!activeWord || !translation || status !== "ready") return;
+    const request = requestId.current;
     setStatus("saving");
     setError("");
     try {
       await onAddWord(activeWord, translation, text);
-      setStatus("saved");
+      if (request === requestId.current) setStatus("saved");
     } catch (reason) {
+      if (request !== requestId.current) return;
       setStatus("ready");
       setError(reason instanceof Error ? reason.message : "ذخیرهٔ واژه انجام نشد.");
     }
   };
 
-  const parts = text.split(tokenPattern);
+  const parts = text.match(tokenPattern) ?? [text];
 
   return (
-    <span className={`${styles.wrapper} ${className || ""}`}>
+    <span className={\`\${styles.wrapper} \${className || ""}\`}>
       <span className={styles.text} dir="ltr" lang="es">
         {parts.map((part, index) => latinToken.test(part)
-          ? <button key={index} type="button" className={styles.word} onClick={() => void chooseWord(part)} aria-label={`ترجمهٔ ${part}`}>{part}</button>
+          ? <button key={index} type="button" className={styles.word} onClick={() => void chooseWord(part)} aria-label={\`ترجمهٔ \${part}\`}>{part}</button>
           : <React.Fragment key={index}>{part}</React.Fragment>)}
       </span>
       {activeWord && (
         <span className={styles.lookup} role="status" aria-live="polite">
           <span className={styles.lookupHead}><Languages size={14}/><b dir="ltr">{activeWord}</b></span>
           {status === "loading" && <span className={styles.message}><LoaderCircle size={13} className={styles.spin}/> در حال ترجمه...</span>}
-          {status === "error" && <span className={styles.error}>{error}{!canTranslate && <> <a href="/login">ورود یا ساخت حساب</a></>}</span>}
+          {error && <span className={styles.error}>{error}{!canTranslate && <> <a href="/login">ورود یا ساخت حساب</a></>}</span>}
           {(status === "ready" || status === "saving" || status === "saved") && <>
             <span className={styles.meaning} dir="rtl">{translation}</span>
             {status === "saved"
