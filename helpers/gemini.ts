@@ -1,3 +1,10 @@
+export class GeminiServiceError extends Error {
+  constructor(message: string) {
+    super(message);
+    this.name = "GeminiServiceError";
+  }
+}
+
 export type GeminiRole = "user" | "model";
 export type GeminiTurn = { role: GeminiRole; text: string };
 
@@ -21,7 +28,7 @@ type GeminiResponse = {
 function getModel(): string {
   const model = (process.env.GEMINI_MODEL || "gemini-3.8-flash").trim();
   if (!/^gemini-[a-zA-Z0-9._-]+$/.test(model)) {
-    throw new Error("GEMINI_MODEL contains an invalid model identifier.");
+    throw new GeminiServiceError("GEMINI_MODEL contains an invalid model identifier.");
   }
   return model;
 }
@@ -31,12 +38,12 @@ export async function generateGeminiText(
 ): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY?.trim();
   if (!apiKey) {
-    throw new Error(
+    throw new GeminiServiceError(
       "سرویس هوش مصنوعی هنوز وصل نشده است. مدیر برنامه باید GEMINI_API_KEY را در تنظیمات سرور وارد کند.",
     );
   }
   if (!options.contents.length) {
-    throw new Error("Gemini request must contain at least one conversation turn.");
+    throw new GeminiServiceError("Gemini request must contain at least one conversation turn.");
   }
 
   const model = getModel();
@@ -73,9 +80,9 @@ export async function generateGeminiText(
     );
   } catch (error) {
     if (error instanceof Error && error.name === "TimeoutError") {
-      throw new Error("پاسخ هوش مصنوعی بیش از حد طول کشید. دوباره امتحان کن.");
+      throw new GeminiServiceError("پاسخ هوش مصنوعی بیش از حد طول کشید. دوباره امتحان کن.");
     }
-    throw new Error("اتصال به سرویس هوش مصنوعی ناموفق بود. اتصال سرور را بررسی کن.");
+    throw new GeminiServiceError("اتصال به سرویس هوش مصنوعی ناموفق بود. اتصال سرور را بررسی کن.");
   }
 
   const payload = await response.json().catch(() => ({} as GeminiResponse)) as GeminiResponse;
@@ -83,12 +90,12 @@ export async function generateGeminiText(
     const message = payload.error?.message || `Gemini API returned HTTP ${response.status}.`;
     console.error("Gemini API request failed:", response.status, message);
     if (response.status === 401 || response.status === 403) {
-      throw new Error("کلید Gemini معتبر نیست یا دسترسی این پروژه فعال نشده است.");
+      throw new GeminiServiceError("کلید Gemini معتبر نیست یا دسترسی این پروژه فعال نشده است.");
     }
     if (response.status === 429) {
-      throw new Error("سهمیه یا محدودیت درخواست هوش مصنوعی پر شده است. کمی بعد دوباره امتحان کن.");
+      throw new GeminiServiceError("سهمیه یا محدودیت درخواست هوش مصنوعی پر شده است. کمی بعد دوباره امتحان کن.");
     }
-    throw new Error("سرویس هوش مصنوعی پاسخ نداد. تنظیمات مدل و API key را بررسی کن.");
+    throw new GeminiServiceError("سرویس هوش مصنوعی پاسخ نداد. تنظیمات مدل و API key را بررسی کن.");
   }
 
   const candidate = payload.candidates?.[0];
@@ -99,7 +106,7 @@ export async function generateGeminiText(
 
   if (!text) {
     console.error("Gemini returned no text. finishReason:", candidate?.finishReason);
-    throw new Error("پاسخ هوش مصنوعی خالی بود یا به‌دلیل محدودیت ایمنی متوقف شد.");
+    throw new GeminiServiceError("پاسخ هوش مصنوعی خالی بود یا به‌دلیل محدودیت ایمنی متوقف شد.");
   }
   return text;
 }
