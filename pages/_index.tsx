@@ -53,6 +53,15 @@ const starterWords: Word[] = [
   { id: 9, spanish: "tío / tía", persian: "رفیق / بابا (خطاب خودمانی)", example: "Tía, ¡qué sorpresa!", tag: "Slang · اسپانیا" },
   { id: 10, spanish: "flipar", persian: "شگفت‌زده شدن / کف کردن", example: "Vas a flipar con esta película.", tag: "Slang · اسپانیا" },
   { id: 11, spanish: "vale", persian: "باشه / قبوله", example: "Vale, nos vemos a las ocho.", tag: "Slang · اسپانیا" },
+  { id: 12, spanish: "el finde", persian: "آخر هفته (خودمانی)", example: "Este finde voy a descansar.", tag: "Slang · اسپانیا" },
+  { id: 13, spanish: "el curro", persian: "کار / محل کار (خودمانی)", example: "Tengo mucho curro esta semana.", tag: "Slang · اسپانیا" },
+  { id: 14, spanish: "¡Qué fuerte!", persian: "عجب! / باورم نمی‌شود!", example: "¡Qué fuerte! No sabía que vivías aquí.", tag: "Slang · اسپانیا" },
+  { id: 15, spanish: "me da palo", persian: "حوصله‌اش را ندارم / برایم سخت و ناخوشایند است", example: "Me da palo salir con este frío.", tag: "Slang · اسپانیا" },
+  { id: 16, spanish: "estar a tope", persian: "سرحال یا بسیار مشغول بودن", example: "Hoy estoy a tope de trabajo.", tag: "Slang · اسپانیا" },
+  { id: 17, spanish: "estar de bajón", persian: "بی‌حوصله و گرفته بودن", example: "Últimamente estoy un poco de bajón.", tag: "Slang · اسپانیا" },
+  { id: 18, spanish: "una pasada", persian: "فوق‌العاده / محشر", example: "La exposición fue una pasada.", tag: "Slang · اسپانیا" },
+  { id: 19, spanish: "¡Venga!", persian: "بجنب! / باشه، بریم! (بسته به بافت)", example: "¡Venga, que llegamos tarde!", tag: "Slang · اسپانیا" },
+  { id: 20, spanish: "quedar", persian: "قرار گذاشتن و همدیگر را دیدن", example: "¿Quedamos para tomar un café?", tag: "Slang · اسپانیا" },
 ];
 
 const includeStarterSlang = (saved: Word[]) => [...saved, ...starterWords.filter(word => word.tag.includes("Slang") && !saved.some(item => item.spanish === word.spanish))];
