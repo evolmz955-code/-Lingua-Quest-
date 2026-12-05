@@ -51,7 +51,7 @@ export async function handle(request: Request): Promise<Response> {
       if (!owned) return apiError("مکالمه پیدا نشد.", 404);
       conversationId = owned.id;
     } else {
-      const title = input.text.replace(/\\s+/g, " ").trim().slice(0, 72) || "مکالمهٔ تازه";
+      const title = input.text.replace(/\s+/g, " ").trim().slice(0, 72) || "مکالمهٔ تازه";
       const conversation = await db
         .insertInto("chatConversations")
         .values({
