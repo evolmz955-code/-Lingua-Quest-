@@ -79,13 +79,6 @@ function bridge(handler: WebHandler) {
   };
 }
 
-const routes: Array<[string, WebHandler]> = [
-  ["/_api/auth/login_with_password", login],
-  ["/_api/auth/register_with_password", register],
-  ["/_api/auth/session", session],
-  ["/_api/auth/logout", logout],
-  ["/_api/vocabulary", getVocabulary],
-];
 
 // Register method-aware handlers so the same vocabulary path supports GET and POST.
 app.get("/_api/auth/session", bridge(session));
