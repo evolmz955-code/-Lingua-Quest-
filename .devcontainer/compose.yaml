@@ -1,0 +1,34 @@
+services:
+  app:
+    image: mcr.microsoft.com/devcontainers/typescript-node:1-22-bookworm
+    command: sleep infinity
+    volumes:
+      - ..:/workspaces/${localWorkspaceFolderBasename}:cached
+    environment:
+      DATABASE_URL: postgresql://lingua_ci:lingua_ci_password@db:5432/lingua_quest_dev
+      JWT_SECRET: local-codespaces-only-secret-change-before-any-deployment-123456
+      PORT: "3001"
+      NODE_ENV: development
+      TRUST_PROXY: "0"
+      GEMINI_MODEL: gemini-3.8-flash
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:16
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: lingua_ci
+      POSTGRES_PASSWORD: lingua_ci_password
+      POSTGRES_DB: lingua_quest_dev
+    volumes:
+      - lingua-quest-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lingua_ci -d lingua_quest_dev"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+
+volumes:
+  lingua-quest-db:
