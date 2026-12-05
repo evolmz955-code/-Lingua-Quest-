@@ -121,6 +121,25 @@ export interface ConversationMemoryReads {
   readAt: Generated<Timestamp>;
 }
 
+
+export interface ChatConversations {
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  status: Generated<string>;
+  title: string | null;
+  updatedAt: Generated<Timestamp>;
+  userId: number;
+}
+
+export interface ChatMessages {
+  conversationId: number;
+  createdAt: Generated<Timestamp>;
+  id: Generated<number>;
+  role: string;
+  text: string;
+  userId: number;
+}
+
 export interface LoginAttempts {
   attemptedAt: Generated<Timestamp | null>;
   email: string;
@@ -197,6 +216,8 @@ export interface DB {
   agentMessages: AgentMessages;
   agentPendingApprovals: AgentPendingApprovals;
   conversationMemoryReads: ConversationMemoryReads;
+  chatConversations: ChatConversations;
+  chatMessages: ChatMessages;
   loginAttempts: LoginAttempts;
   passwordResetCodes: PasswordResetCodes;
   sessions: Sessions;
