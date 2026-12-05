@@ -43,6 +43,8 @@
     "endpoints/language/translate_POST.ts",
     "endpoints/grammar/generate_POST.ts",
     "helpers/gemini.tsx",
-    "helpers/email.ts"
+    "helpers/email.ts",
+    "endpoints/chat/review_POST.ts",
+    "endpoints/chat/review_POST.schema.ts"
   ]
 }
