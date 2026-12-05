@@ -15,6 +15,7 @@ import { handle as postVocabulary } from "../endpoints/vocabulary_POST";
 import { handle as listChatConversations } from "../endpoints/chat/conversations_GET";
 import { handle as getChatHistory } from "../endpoints/chat/history_GET";
 import { handle as sendChatMessage } from "../endpoints/chat/send_POST";
+import { handle as reviewChat } from "../endpoints/chat/review_POST";
 import { handle as translateText } from "../endpoints/language/translate_POST";
 import { handle as generateGrammarLesson } from "../endpoints/grammar/generate_POST";
 
@@ -97,6 +98,7 @@ app.post("/_api/vocabulary", bridge(postVocabulary));
 app.get("/_api/chat/conversations", bridge(listChatConversations));
 app.get("/_api/chat/history", bridge(getChatHistory));
 app.post("/_api/chat/send", bridge(sendChatMessage));
+app.post("/_api/chat/review", bridge(reviewChat));
 app.post("/_api/language/translate", bridge(translateText));
 app.post("/_api/grammar/generate", bridge(generateGrammarLesson));
 
