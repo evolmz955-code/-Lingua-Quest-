@@ -468,9 +468,19 @@ export default function HomePage() {
     setChatInput(""); setChatSending(true); setChatError("");
     try {
       const result = await postChatSend({ text, ...(chatConversationId ? { conversationId: chatConversationId } : { newConversation: true }) });
-      if (result.conversationId !== chatConversationId) setChatMessages([]);
+      if (result.conversationId !== chatConversationId) {
+        setChatMessages([]);
+        setChatTranslations({});
+      }
       setChatConversationId(result.conversationId);
-      setChatStatus("processing");
+      if (result.status === "error") {
+        setChatStatus("error");
+        setChatError(result.error || "پاسخ‌گویی هوش مصنوعی ناموفق بود.");
+      } else {
+        const history = await getChatHistory({ conversationId: result.conversationId });
+        setChatMessages(history.messages);
+        setChatStatus(history.status);
+      }
     } catch (error) {
       setChatInput(text);
       setChatError(error instanceof Error ? error.message : "ارسال پیام ناموفق بود.");
