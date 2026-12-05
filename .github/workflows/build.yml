@@ -22,3 +22,5 @@ jobs:
         run: npm run typecheck:server
       - name: Build frontend
         run: npm run build
+      - name: Build standalone Docker image
+        run: docker build -t lingua-quest:ci .
