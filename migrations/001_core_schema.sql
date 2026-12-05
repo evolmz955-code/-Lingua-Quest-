@@ -86,3 +86,32 @@ CREATE INDEX IF NOT EXISTS user_vocabulary_user_id_idx
   ON user_vocabulary(user_id);
 CREATE INDEX IF NOT EXISTS user_vocabulary_review_idx
   ON user_vocabulary(user_id, next_review_at);
+
+
+-- Simple, user-owned chat storage for the standalone Gemini conversation service.
+CREATE TABLE IF NOT EXISTS chat_conversations (
+  id SERIAL PRIMARY KEY,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  title TEXT,
+  status TEXT NOT NULL DEFAULT 'active',
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now(),
+  updated_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS chat_conversations_user_updated_idx
+  ON chat_conversations(user_id, updated_at DESC);
+
+CREATE TABLE IF NOT EXISTS chat_messages (
+  id SERIAL PRIMARY KEY,
+  conversation_id INTEGER NOT NULL REFERENCES chat_conversations(id) ON DELETE CASCADE,
+  user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  role TEXT NOT NULL CHECK (role IN ('user', 'assistant')),
+  text TEXT NOT NULL,
+  created_at TIMESTAMPTZ NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS chat_messages_conversation_idx
+  ON chat_messages(conversation_id, id ASC);
+
+CREATE INDEX IF NOT EXISTS chat_messages_user_created_idx
+  ON chat_messages(user_id, created_at DESC);
