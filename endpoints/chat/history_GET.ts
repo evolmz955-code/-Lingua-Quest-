@@ -9,44 +9,42 @@ export async function handle(request: Request): Promise<Response> {
     const { user } = await getServerUserSession(request);
     const url = new URL(request.url);
     const conversationId = Number(url.searchParams.get("conversationId"));
-    const sinceIdValue = Number(url.searchParams.get("sinceId") || 0);
 
     if (!Number.isSafeInteger(conversationId) || conversationId <= 0) {
-      return new Response(superjson.stringify({ error: "conversationId is required" }), {
+      return new Response(superjson.stringify({ error: "شناسهٔ مکالمه معتبر نیست." }), {
         status: 400,
         headers: { "Content-Type": "application/json" },
       });
     }
 
-    const conversation = await db.selectFrom("chatConversations")
-      .select("id")
+    const conversation = await db
+      .selectFrom("chatConversations")
+      .select(["id", "status"])
       .where("id", "=", conversationId)
       .where("userId", "=", user.id)
       .executeTakeFirst();
 
     if (!conversation) {
-      return new Response(superjson.stringify({ error: "Conversation not found." }), {
+      return new Response(superjson.stringify({ error: "مکالمه پیدا نشد." }), {
         status: 404,
         headers: { "Content-Type": "application/json" },
       });
     }
 
-    let query = db.selectFrom("chatMessages")
-      .select(["id", "role", "text", "createdAt"])
+    const rows = await db
+      .selectFrom("chatMessages")
+      .select(["id", "sender", "text", "createdAt"])
       .where("conversationId", "=", conversationId)
-      .where("userId", "=", user.id);
+      .orderBy("id", "asc")
+      .limit(250)
+      .execute();
 
-    if (Number.isSafeInteger(sinceIdValue) && sinceIdValue > 0) {
-      query = query.where("id", ">", sinceIdValue);
-    }
-
-    const rows = await query.orderBy("id", "asc").limit(100).execute();
     const output: OutputType = {
-      status: "completed",
+      status: conversation.status,
       handoffStatus: "ai",
       messages: rows.map(row => ({
         id: row.id,
-        sender: row.role === "user" ? "user" : "assistant",
+        sender: row.sender,
         senderName: null,
         text: row.text,
         attachments: [],
@@ -58,9 +56,9 @@ export async function handle(request: Request): Promise<Response> {
       headers: { "Content-Type": "application/json" },
     });
   } catch (error) {
-    const status = error instanceof NotAuthenticatedError ? 401 : 500;
+    const status = error instanceof NotAuthenticatedError ? 401 : 400;
     return new Response(superjson.stringify({
-      error: status === 401 ? "Not authenticated" : "Could not load chat history.",
+      error: status === 401 ? "برای دیدن مکالمه وارد حساب شو." : "تاریخچهٔ مکالمه بارگذاری نشد.",
     }), { status, headers: { "Content-Type": "application/json" } });
   }
 }
