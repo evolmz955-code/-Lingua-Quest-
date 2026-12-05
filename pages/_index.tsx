@@ -294,7 +294,7 @@ export default function HomePage() {
   const activateNaturalSpanishVoice = async () => {
     setNaturalVoiceStatus("loading");
     setNaturalVoiceError("");
-    setToast("در حال آماده‌سازی صدای طبیعی اسپانیایی؛ بارگیری اولیه حدود ۱۲۶ مگابایت است...");
+    setToast("در حال آماده‌سازی صدای طبیعی اسپانیایی؛ بارگیری اولیه حدود ۱۲۱ مگابایت است...");
     try {
       await prepareNaturalSpanishVoice();
       setNaturalVoiceStatus("ready");
@@ -660,13 +660,13 @@ export default function HomePage() {
     <div><Volume2 size={20}/></div>
     <section><strong>صدای طبیعی اسپانیاییِ اسپانیا</strong><span>PocketTTS · Lola · es-ES</span></section>
   </div>
-  <p className={styles.modalNote}>این گزینه از موتور عصبی آفلاین استفاده می‌کند. بارگیری نخست حدود ۱۲۶ مگابایت است؛ پس از آماده‌سازی، تولید گفتار روی دستگاه انجام می‌شود و هزینهٔ API به‌ازای هر بار پخش ندارد. صدای موجود در این بسته زنانه است؛ خط‌های گویندهٔ مرد در استودیو از صدای دستگاه استفاده می‌کنند. متن برای تولید صدا به سرور ارسال نمی‌شود، اما MediaPipe ممکن است آمار فنی و عملکرد استفاده از SDK را جمع‌آوری کند.</p>
+  <p className={styles.modalNote}>این گزینه از موتور عصبی آفلاین استفاده می‌کند. بارگیری نخست حدود ۱۲۱ مگابایت است؛ پس از آماده‌سازی، تولید گفتار روی دستگاه انجام می‌شود و هزینهٔ API به‌ازای هر بار پخش ندارد. صدای موجود در این بسته زنانه است؛ خط‌های گویندهٔ مرد در استودیو از صدای دستگاه استفاده می‌کنند. متن برای تولید صدا به سرور ارسال نمی‌شود، اما MediaPipe ممکن است آمار فنی و عملکرد استفاده از SDK را جمع‌آوری کند.</p>
   {naturalVoiceStatus === "loading" && <p className={styles.modalNote}>در حال دریافت و آماده‌سازی مدل؛ صفحه را نبند.</p>}
   {naturalVoiceStatus === "ready" && <p className={styles.modalNote}>صدای طبیعی Lola در این نشست آماده است.</p>}
   {naturalVoiceError && <p className={styles.emptyState}>{naturalVoiceError} صدای دستگاه همچنان به‌عنوان جایگزین در دسترس است.</p>}
   <div className={styles.audioActions}>
     {naturalVoiceStatus !== "disabled" && <Button onClick={activateNaturalSpanishVoice} disabled={naturalVoiceStatus === "loading"}>{naturalVoiceStatus === "loading" ? "در حال آماده‌سازی..." : "بارگیری / آماده‌سازی دوباره"}</Button>}
-    {naturalVoiceStatus === "disabled" && <Button onClick={activateNaturalSpanishVoice}>دانلود و فعال‌سازی صدای طبیعی · ۱۲۶ مگابایت</Button>}
+    {naturalVoiceStatus === "disabled" && <Button onClick={activateNaturalSpanishVoice}>دانلود و فعال‌سازی صدای طبیعی · ۱۲۱ مگابایت</Button>}
     {naturalVoiceStatus !== "disabled" && <Button variant="secondary" onClick={turnOffNaturalSpanishVoice} disabled={naturalVoiceStatus === "loading"}>استفاده از صدای دستگاه</Button>}
   </div>
 </article><article className={styles.audioToolCard}><label style={{display:"grid",gap:9}}>زبان رابط برنامه<select value={uiLanguage} onChange={event=>setUiLanguage(event.target.value as UiLanguage)}><option value="fa">فارسی</option><option value="en">English</option><option value="es">Español</option></select></label><p className={styles.modalNote}>{uiLanguage === "en" ? "Your choice is saved on this device. Navigation and main section titles change language; lesson explanations and translations remain in their learning languages." : uiLanguage === "es" ? "Tu elección se guarda en este dispositivo. La navegación y los títulos principales cambian; las explicaciones y traducciones mantienen su idioma de aprendizaje." : "انتخابت روی همین دستگاه ذخیره می‌شود. زبان منو و عنوان بخش‌های اصلی تغییر می‌کند؛ متن درس‌ها و ترجمه‌های آموزشی زبان خودشان را حفظ می‌کنند."}</p><p className={styles.modalNote}>خوانش متن از قابلیت گفتار خود دستگاه استفاده می‌کند و مدل جداگانه‌ای دانلود نمی‌شود؛ کیفیت و لهجه به صداهای نصب‌شده روی دستگاه بستگی دارد. برای لهجهٔ اسپانیای اسپانیا، صدای es-ES را در تنظیمات گفتار دستگاه انتخاب کن.</p><div className={styles.audioActions}><Button variant="secondary" onClick={()=>setSoundEnabled(value=>!value)}>{soundEnabled ? "خاموش کردن صدای برنامه" : "روشن کردن صدای برنامه"}</Button></div></article></section>}
