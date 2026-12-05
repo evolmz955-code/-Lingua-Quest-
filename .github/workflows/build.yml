@@ -1,12 +1,32 @@
-name: Build frontend
+name: Build and verify Lingua Quest
 on:
   push:
     branches: [main]
   pull_request:
     branches: [main]
+
 jobs:
   build:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: lingua_ci
+          POSTGRES_PASSWORD: lingua_ci_password
+          POSTGRES_DB: lingua_quest_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U lingua_ci -d lingua_quest_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://lingua_ci:lingua_ci_password@127.0.0.1:5432/lingua_quest_ci
+      JWT_SECRET: ci-only-secret-do-not-use-outside-this-test-1234567890
+      NODE_ENV: test
+      PORT: 3001
     steps:
       - name: Check out source
         uses: actions/checkout@v4
@@ -24,5 +44,29 @@ jobs:
         run: npm run typecheck:server
       - name: Build frontend
         run: npm run build
+      - name: Apply database migrations to CI PostgreSQL
+        run: node scripts/apply-migrations.mjs
       - name: Build standalone Docker image
         run: docker build -t lingua-quest:ci .
+      - name: Start standalone Docker container
+        run: |
+          docker run --detach --rm --name lingua-quest-ci --network host \
+            --env DATABASE_URL="$DATABASE_URL" \
+            --env JWT_SECRET="$JWT_SECRET" \
+            --env NODE_ENV=production \
+            --env PORT=3001 \
+            lingua-quest:ci
+          for attempt in $(seq 1 30); do
+            if curl --fail --silent http://127.0.0.1:3001/healthz; then
+              echo "Container health check passed."
+              exit 0
+            fi
+            sleep 2
+          done
+          docker logs lingua-quest-ci
+          exit 1
+      - name: Test auth, vocabulary, chat persistence and API safety
+        run: node scripts/smoke-api.mjs
+      - name: Stop standalone Docker container
+        if: always()
+        run: docker rm --force lingua-quest-ci || true
