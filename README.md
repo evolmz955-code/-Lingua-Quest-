@@ -23,7 +23,7 @@ npm run preview
 The app includes an **optional on-device neural voice** for Spain Spanish:
 
 - Engine: MediaPipe Tasks Audio 1.3.0.
-- Model: PocketTTS Spanish bundle, voice `lola` (`es-ES`), approximately 126 MB.
+- Model: PocketTTS Spanish bundle, voice `lola` (`es-ES`), approximately 121 MB.
 - The model is downloaded only after the learner activates it from Settings.
 - Once available, spoken text is synthesized locally; no per-play TTS API charge is used.
 - The bundled Spanish PocketTTS voice is female. Male lines in the two-speaker dialogue studio continue using a selected device voice.
