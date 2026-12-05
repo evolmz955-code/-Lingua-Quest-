@@ -36,9 +36,9 @@ The model is licensed CC BY 4.0 and requires attribution to Kyutai. See [THIRD_P
 
 The React application source, page components, styles, endpoint schemas, and dependency inventory have been transferred from Floot. A standalone Vite entry point and build configuration are now present.
 
-**This is not yet a complete independent deployment.** The current screens still call Floot-style `/_api/*` endpoints. Authentication, account creation, session management, vocabulary storage, and password reset now have a standalone Express/PostgreSQL implementation. Password reset email requires SMTP settings in the server environment. AI chat, batch translation and AI grammar generation now use the standalone Gemini adapter and require GEMINI_API_KEY on the server. Realtime message streaming, user file uploads and scheduled/background jobs still need separate migration.
+**The web app is not yet a fully verified independent deployment.** Authentication, registration, sessions, vocabulary storage, password reset, chat history, AI chat, conversation review, batch translation, and AI grammar generation have standalone Express/PostgreSQL/Gemini implementations. Gemini requires `GEMINI_API_KEY` on the server; password reset email requires SMTP settings. Realtime streaming, file uploads, scheduled/background jobs, and a production-hosted database/API still need end-to-end testing or migration.
 
-The original image/audio files are still in Floot storage. Their names, current paths, and sizes are tracked in `migration/assets-manifest.json`; references use `/_cdn/static/*`, so the files must be copied into `public/_cdn/static/` before a standalone deployment can reproduce all media.
+All 34 original static image, audio and legacy speech assets have been copied to `public/_cdn/static/`, preserving their `/_cdn/static/*` URLs. The GitHub tree reports the same 45,232,709 total bytes as the Floot inventory; each file is marked size-verified in `migration/assets-manifest.json`.
 
 ### Standalone backend configuration
 
