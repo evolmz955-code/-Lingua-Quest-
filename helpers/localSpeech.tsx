@@ -203,7 +203,13 @@ export async function speakLocalSpanish(
     } catch (error) {
       // Stop/cancel must not unexpectedly fall back and start speaking again.
       if (generation !== playbackGeneration) return null;
-      console.warn("PocketTTS unavailable; using device speech:", error);
+      // Do not silently claim Lola is playing when device speech took over.
+      console.error("PocketTTS playback failed:", error);
+      throw new Error(
+        error instanceof Error
+          ? `صدای طبیعی Lola پخش نشد: ${error.message}`
+          : "صدای طبیعی Lola پخش نشد. در تنظیمات می‌توانی به صدای دستگاه برگردی.",
+      );
     }
   }
 
