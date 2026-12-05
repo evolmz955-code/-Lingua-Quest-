@@ -88,9 +88,9 @@ export async function handle(request: Request): Promise<Response> {
         .where("id", "=", resetRow.id)
         .execute();
       console.error("Password reset email delivery failed:", error);
-      return response({
-        message: "The reset email could not be sent. Please try again later.",
-      }, 503);
+      // Keep the response identical for known and unknown email addresses.
+      // Delivery failures are logged on the server without revealing account existence.
+      return response({ ok: true });
     }
 
     return response({ ok: true });
