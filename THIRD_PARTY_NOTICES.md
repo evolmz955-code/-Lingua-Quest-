@@ -4,12 +4,12 @@
 
 - Model bundle: `pocket_tts_es_int8.litertlm`
 - Model repository: https://huggingface.co/litert-community/pocket-tts
-- Language / bundled voice: Spanish (Spain), `es-ES` / `lola`
+- Language / bundled voices: Spanish (Spain), `es-ES` / `lola` (default) and `alba`
 - Approximate download size: 121 MB
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 - Attribution: PocketTTS by Kyutai. The LiteRT model bundle is distributed through the LiteRT Community model repository.
 
-The bundled Spanish voice is female. The app uses the device's selected speech voice for male dialogue lines until a suitable male neural Spanish voice is separately evaluated and added.
+Learners can choose `lola` or `alba` in Settings and play a sample to compare the voices. Male lines in the two-speaker dialogue studio currently use the device's selected Spanish voice.
 
 ## MediaPipe Tasks Audio
 
