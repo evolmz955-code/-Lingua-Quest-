@@ -339,6 +339,7 @@ export default function HomePage() {
 
   useEffect(() => () => {
     try { chatRecognitionRef.current?.stop?.(); } catch {}
+    try { audioRecognitionRef.current?.stop?.(); } catch {}
     if (typeof window !== "undefined" && window.speechSynthesis) window.speechSynthesis.cancel();
     studioAudioRef.current?.pause();
     chatReplyAudioRef.current?.pause();
@@ -534,6 +535,14 @@ export default function HomePage() {
     audioRecognitionRef.current = null;
     setAudioListening(false);
   };
+
+  useEffect(() => {
+    if (active !== "audio" && audioRecognitionRef.current) {
+      try { audioRecognitionRef.current.stop?.(); } catch {}
+      audioRecognitionRef.current = null;
+      setAudioListening(false);
+    }
+  }, [active]);
 
   const addWord = async () => {
     if (!newSpanish.trim() || !newPersian.trim()) return;
