@@ -24,6 +24,14 @@ const mismatchedExample = createClozePrompt({
 assert.equal(mismatchedExample, "معنی فارسی: از پس کاری برآمدن · _______");
 assert.ok(!mismatchedExample.includes("desenvolverse"));
 
+const shortWord = createClozePrompt({
+  spanish: "a",
+  persian: "به",
+  example: "Mañana voy a salir.",
+});
+assert.equal(shortWord, "Mañana voy _______ salir.");
+assert.ok(!shortWord.includes("Mañana voy a salir."));
+
 assert.equal(createClozePrompt(undefined), "_______");
 
 console.log("✓ Cloze prompts hide answers when examples are absent or mismatched.");
