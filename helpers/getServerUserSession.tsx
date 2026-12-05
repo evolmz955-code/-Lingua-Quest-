@@ -19,7 +19,7 @@ export async function getServerUserSession(request: Request) {
     try {
       await db
         .deleteFrom("sessions")
-        .where("lastAccessed", "<", expirationDate)
+        .where("expiresAt", "<", new Date())
         .execute();
     } catch (cleanupError) {
       // Log but don't fail the request if cleanup fails
@@ -42,6 +42,7 @@ export async function getServerUserSession(request: Request) {
       "users.avatarUrl",
     ])
     .where("sessions.id", "=", session.id)
+    .where("sessions.expiresAt", ">", new Date())
     .limit(1)
     .execute();
 
