@@ -1,0 +1,313 @@
+{
+  "note": "These files were inventoried from Floot storage. Binary contents have not yet been copied into this repository.",
+  "count": 34,
+  "totalBytes": 45232709,
+  "assets": [
+    {
+      "floot_key": "public/static/0484cb53-5cc1-4012-b904-d025252b69ce.png",
+      "file": "0484cb53-5cc1-4012-b904-d025252b69ce.png",
+      "bytes": 1241894,
+      "app_url": "/_cdn/static/0484cb53-5cc1-4012-b904-d025252b69ce.png",
+      "target_in_repo": "public/_cdn/static/0484cb53-5cc1-4012-b904-d025252b69ce.png",
+      "description": "dragon-cutout.png",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/3d7f0d10-0149-482a-9ab5-ef7cbb18ed76.png",
+      "file": "3d7f0d10-0149-482a-9ab5-ef7cbb18ed76.png",
+      "bytes": 1607310,
+      "app_url": "/_cdn/static/3d7f0d10-0149-482a-9ab5-ef7cbb18ed76.png",
+      "target_in_repo": "public/_cdn/static/3d7f0d10-0149-482a-9ab5-ef7cbb18ed76.png",
+      "description": "lingua-quest-app-icon.png",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/5d70b536-cafd-453b-9554-e42df5d1e4fe.png",
+      "file": "5d70b536-cafd-453b-9554-e42df5d1e4fe.png",
+      "bytes": 1487713,
+      "app_url": "/_cdn/static/5d70b536-cafd-453b-9554-e42df5d1e4fe.png",
+      "target_in_repo": "public/_cdn/static/5d70b536-cafd-453b-9554-e42df5d1e4fe.png",
+      "description": "lingua-lilac-dragon-companion",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/6297bb52-d899-47c0-be5b-a8f709b67780.png",
+      "file": "6297bb52-d899-47c0-be5b-a8f709b67780.png",
+      "bytes": 1297773,
+      "app_url": "/_cdn/static/6297bb52-d899-47c0-be5b-a8f709b67780.png",
+      "target_in_repo": "public/_cdn/static/6297bb52-d899-47c0-be5b-a8f709b67780.png",
+      "description": "lingua-fox-celebrate",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/65069a25-9a3d-410b-8b15-6b9b8b1fba14.png",
+      "file": "65069a25-9a3d-410b-8b15-6b9b8b1fba14.png",
+      "bytes": 1407572,
+      "app_url": "/_cdn/static/65069a25-9a3d-410b-8b15-6b9b8b1fba14.png",
+      "target_in_repo": "public/_cdn/static/65069a25-9a3d-410b-8b15-6b9b8b1fba14.png",
+      "description": "lingua-owl-companion.png",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/882398ff-ecf8-4c43-820c-a88aaa51ae8d.png",
+      "file": "882398ff-ecf8-4c43-820c-a88aaa51ae8d.png",
+      "bytes": 1328100,
+      "app_url": "/_cdn/static/882398ff-ecf8-4c43-820c-a88aaa51ae8d.png",
+      "target_in_repo": "public/_cdn/static/882398ff-ecf8-4c43-820c-a88aaa51ae8d.png",
+      "description": "lingua-quest-guide-mascot.png",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/89bec298-448c-492c-8ad5-f247d8d02c16.png",
+      "file": "89bec298-448c-492c-8ad5-f247d8d02c16.png",
+      "bytes": 1283004,
+      "app_url": "/_cdn/static/89bec298-448c-492c-8ad5-f247d8d02c16.png",
+      "target_in_repo": "public/_cdn/static/89bec298-448c-492c-8ad5-f247d8d02c16.png",
+      "description": "lingua-fox-happy",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/9b310f83-d0c2-4f96-8d21-b5018911746e.png",
+      "file": "9b310f83-d0c2-4f96-8d21-b5018911746e.png",
+      "bytes": 1195702,
+      "app_url": "/_cdn/static/9b310f83-d0c2-4f96-8d21-b5018911746e.png",
+      "target_in_repo": "public/_cdn/static/9b310f83-d0c2-4f96-8d21-b5018911746e.png",
+      "description": "lingua-fox-thinking",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/bb4a5f0d-c503-47aa-8601-83f47784831a.png",
+      "file": "bb4a5f0d-c503-47aa-8601-83f47784831a.png",
+      "bytes": 1275320,
+      "app_url": "/_cdn/static/bb4a5f0d-c503-47aa-8601-83f47784831a.png",
+      "target_in_repo": "public/_cdn/static/bb4a5f0d-c503-47aa-8601-83f47784831a.png",
+      "description": "owl-cutout.png",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/bb750657-d156-489a-8e8e-3048d8f96b8c.png",
+      "file": "bb750657-d156-489a-8e8e-3048d8f96b8c.png",
+      "bytes": 1244602,
+      "app_url": "/_cdn/static/bb750657-d156-489a-8e8e-3048d8f96b8c.png",
+      "target_in_repo": "public/_cdn/static/bb750657-d156-489a-8e8e-3048d8f96b8c.png",
+      "description": "companion-owl-transparent.png",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/bcb5961d-0975-42bd-9d3e-aad786fd1ef7.png",
+      "file": "bcb5961d-0975-42bd-9d3e-aad786fd1ef7.png",
+      "bytes": 1247419,
+      "app_url": "/_cdn/static/bcb5961d-0975-42bd-9d3e-aad786fd1ef7.png",
+      "target_in_repo": "public/_cdn/static/bcb5961d-0975-42bd-9d3e-aad786fd1ef7.png",
+      "description": "fox-cutout.png",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/c0647cdf-e2ad-4a1e-ba85-2851ac34a071.png",
+      "file": "c0647cdf-e2ad-4a1e-ba85-2851ac34a071.png",
+      "bytes": 1113564,
+      "app_url": "/_cdn/static/c0647cdf-e2ad-4a1e-ba85-2851ac34a071.png",
+      "target_in_repo": "public/_cdn/static/c0647cdf-e2ad-4a1e-ba85-2851ac34a071.png",
+      "description": "lingua-fox-purple-guide.png",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/companion-dragon-transparent.png",
+      "file": "companion-dragon-transparent.png",
+      "bytes": 1331875,
+      "app_url": "/_cdn/static/companion-dragon-transparent.png",
+      "target_in_repo": "public/_cdn/static/companion-dragon-transparent.png",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/companion-fox-clean-transparent.png",
+      "file": "companion-fox-clean-transparent.png",
+      "bytes": 1368487,
+      "app_url": "/_cdn/static/companion-fox-clean-transparent.png",
+      "target_in_repo": "public/_cdn/static/companion-fox-clean-transparent.png",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/companion-fox-transparent.png",
+      "file": "companion-fox-transparent.png",
+      "bytes": 1413623,
+      "app_url": "/_cdn/static/companion-fox-transparent.png",
+      "target_in_repo": "public/_cdn/static/companion-fox-transparent.png",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/companion-owl-transparent.png",
+      "file": "companion-owl-transparent.png",
+      "bytes": 1147942,
+      "app_url": "/_cdn/static/companion-owl-transparent.png",
+      "target_in_repo": "public/_cdn/static/companion-owl-transparent.png",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/e25fdb79-f28f-4f33-aefe-ee101dc012ca-companion-owl-transparent.png",
+      "file": "e25fdb79-f28f-4f33-aefe-ee101dc012ca-companion-owl-transparent.png",
+      "bytes": 2033462,
+      "app_url": "/_cdn/static/e25fdb79-f28f-4f33-aefe-ee101dc012ca-companion-owl-transparent.png",
+      "target_in_repo": "public/_cdn/static/e25fdb79-f28f-4f33-aefe-ee101dc012ca-companion-owl-transparent.png",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/kokoro-browser-1.2.1.js",
+      "file": "kokoro-browser-1.2.1.js",
+      "bytes": 2135146,
+      "app_url": "/_cdn/static/kokoro-browser-1.2.1.js",
+      "target_in_repo": "public/_cdn/static/kokoro-browser-1.2.1.js",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/kokoro-browser-global-1.2.1.js",
+      "file": "kokoro-browser-global-1.2.1.js",
+      "bytes": 2135189,
+      "app_url": "/_cdn/static/kokoro-browser-global-1.2.1.js",
+      "target_in_repo": "public/_cdn/static/kokoro-browser-global-1.2.1.js",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/kokoro-browser-spanish-1.2.1.js",
+      "file": "kokoro-browser-spanish-1.2.1.js",
+      "bytes": 2135380,
+      "app_url": "/_cdn/static/kokoro-browser-spanish-1.2.1.js",
+      "target_in_repo": "public/_cdn/static/kokoro-browser-spanish-1.2.1.js",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-grammar-examples.wav",
+      "file": "lingua-quest-grammar-examples.wav",
+      "bytes": 2124508,
+      "app_url": "/_cdn/static/lingua-quest-grammar-examples.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-grammar-examples.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-story-a1-female.wav",
+      "file": "lingua-quest-story-a1-female.wav",
+      "bytes": 831388,
+      "app_url": "/_cdn/static/lingua-quest-story-a1-female.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-story-a1-female.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-story-a1.wav",
+      "file": "lingua-quest-story-a1.wav",
+      "bytes": 708988,
+      "app_url": "/_cdn/static/lingua-quest-story-a1.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-story-a1.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-story-a2-female.wav",
+      "file": "lingua-quest-story-a2-female.wav",
+      "bytes": 1341148,
+      "app_url": "/_cdn/static/lingua-quest-story-a2-female.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-story-a2-female.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-story-a2.wav",
+      "file": "lingua-quest-story-a2.wav",
+      "bytes": 1096348,
+      "app_url": "/_cdn/static/lingua-quest-story-a2.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-story-a2.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-story-b1-female.wav",
+      "file": "lingua-quest-story-b1-female.wav",
+      "bytes": 1760188,
+      "app_url": "/_cdn/static/lingua-quest-story-b1-female.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-story-b1-female.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-story-b1.wav",
+      "file": "lingua-quest-story-b1.wav",
+      "bytes": 1650748,
+      "app_url": "/_cdn/static/lingua-quest-story-b1.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-story-b1.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-story-b2-female.wav",
+      "file": "lingua-quest-story-b2-female.wav",
+      "bytes": 2197948,
+      "app_url": "/_cdn/static/lingua-quest-story-b2-female.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-story-b2-female.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-story-b2.wav",
+      "file": "lingua-quest-story-b2.wav",
+      "bytes": 2215228,
+      "app_url": "/_cdn/static/lingua-quest-story-b2.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-story-b2.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-studio-default.wav",
+      "file": "lingua-quest-studio-default.wav",
+      "bytes": 348988,
+      "app_url": "/_cdn/static/lingua-quest-studio-default.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-studio-default.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/lingua-quest-words.wav",
+      "file": "lingua-quest-words.wav",
+      "bytes": 1488988,
+      "app_url": "/_cdn/static/lingua-quest-words.wav",
+      "target_in_repo": "public/_cdn/static/lingua-quest-words.wav",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/pocket-tts-binary.js",
+      "file": "pocket-tts-binary.js",
+      "bytes": 3350,
+      "app_url": "/_cdn/static/pocket-tts-binary.js",
+      "target_in_repo": "public/_cdn/static/pocket-tts-binary.js",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/pocket-tts-tokenizer.js",
+      "file": "pocket-tts-tokenizer.js",
+      "bytes": 7190,
+      "app_url": "/_cdn/static/pocket-tts-tokenizer.js",
+      "target_in_repo": "public/_cdn/static/pocket-tts-tokenizer.js",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    },
+    {
+      "floot_key": "public/static/pocket-tts-worker.js",
+      "file": "pocket-tts-worker.js",
+      "bytes": 26624,
+      "app_url": "/_cdn/static/pocket-tts-worker.js",
+      "target_in_repo": "public/_cdn/static/pocket-tts-worker.js",
+      "description": "Original file stored in Floot static storage",
+      "status": "not-copied"
+    }
+  ]
+}
