@@ -3,7 +3,7 @@ import { BookOpen, Pause, Play, Plus, SkipBack, SkipForward, Square, Volume2 } f
 import { Button } from "./Button";
 import PdfLearningImporter from "./PdfLearningImporter";
 import styles from "./StoryLibrary.module.css";
-import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish } from "../helpers/localSpeech";
+import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish, isNaturalSpanishVoiceEnabled } from "../helpers/localSpeech";
 
 export type StorySentence = { es: string; fa: string };
 export type Story = { id: string; title: string; level: "A1" | "A2" | "B1" | "B2"; summary: string; sentences: StorySentence[] };
@@ -230,6 +230,13 @@ export default function StoryLibrary({ soundEnabled, uiLanguage = "fa" }: Props)
   const playFrom = async (startIndex: number) => {
     if (!soundEnabled) { setNotice("صدای برنامه خاموش است؛ از نوار بالای صفحه روشنش کن."); return; }
     if (!selectedStory || typeof window === "undefined") return;
+
+    // When the learner opts into neural TTS, use Lola for every female
+    // story line instead of mixing the saved narrator recordings with TTS.
+    if (narratorVoice === "female" && isNaturalSpanishVoiceEnabled()) {
+      playWithDeviceVoice(startIndex);
+      return;
+    }
     const cacheKey = `${selectedStory.id}:${narratorVoice}`;
     const readyAudio = narratorVoice === "female" ? femaleBuiltInAudio[selectedStory.id] : builtInAudio[selectedStory.id];
     let cached = audioCacheRef.current.get(cacheKey);
