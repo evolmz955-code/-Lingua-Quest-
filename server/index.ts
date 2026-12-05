@@ -47,7 +47,11 @@ function toWebRequest(request: ExpressRequest): Request {
   const init: RequestInit = { method, headers };
   if (method !== "GET" && method !== "HEAD") {
     const body = request.body as Buffer | undefined;
-    if (body && body.length > 0) init.body = body;
+    if (body && body.length > 0) {
+      const bodyBytes = new Uint8Array(body.length);
+      bodyBytes.set(body);
+      init.body = bodyBytes.buffer;
+    }
   }
 
   const origin = `${request.protocol}://${request.get("host") || "localhost"}`;
