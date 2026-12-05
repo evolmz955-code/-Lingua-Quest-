@@ -18,6 +18,20 @@ npm run build
 npm run preview
 ```
 
+## Natural Spanish voice
+
+The app includes an **optional on-device neural voice** for Spain Spanish:
+
+- Engine: MediaPipe Tasks Audio 1.3.0.
+- Model: PocketTTS Spanish bundle, voice `lola` (`es-ES`), approximately 126 MB.
+- The model is downloaded only after the learner activates it from Settings.
+- Once available, spoken text is synthesized locally; no per-play TTS API charge is used.
+- The bundled Spanish PocketTTS voice is female. Male lines in the two-speaker dialogue studio continue using a selected device voice.
+- The browser still has the device's Speech Synthesis voice as a fallback if neural TTS is unavailable.
+- Speech text is processed on-device. MediaPipe's SDK may send performance and usage metrics; see the linked privacy notice in the source documentation.
+
+The model is licensed CC BY 4.0 and requires attribution to Kyutai. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+
 ## Migration status
 
 The React application source, page components, styles, endpoint schemas, and dependency inventory have been transferred from Floot. A standalone Vite entry point and build configuration are now present.
