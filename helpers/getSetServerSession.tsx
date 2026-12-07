@@ -90,7 +90,7 @@ export async function setServerSession(
     `${CookieName}=${token}`,
     "HttpOnly",
     ...(secureCookie ? ["Secure"] : []),
-    "SameSite=None",
+    secureCookie ? "SameSite=None" : "SameSite=Lax",
     "Path=/",
     `Max-Age=${SessionExpirationSeconds}`,
   ].join("; ");
@@ -104,7 +104,7 @@ export function clearServerSession(response: Response) {
     `${CookieName}=`,
     "HttpOnly",
     ...(secureCookie ? ["Secure"] : []),
-    "SameSite=None",
+    secureCookie ? "SameSite=None" : "SameSite=Lax",
     "Path=/",
     "Max-Age=0", // Expire immediately
   ].join("; ");
