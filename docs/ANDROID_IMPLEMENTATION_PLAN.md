@@ -26,6 +26,8 @@ The Spanish bundle currently documents Lola as its Spanish voice. Do not promise
 
 ## Android packaging
 
+- Minimum Android version for the MediaPipe Tasks Audio 1.3.0 runtime is Android 9 (API 28); do not lower this without replacing the runtime.
+
 - Wrap the existing Vite app using Capacitor rather than rebuilding the app as a separate, reduced interface.
 - Keep the existing frontend routes, authentication screens, learning sections, settings, and chat UI.
 - Add a native Capacitor bridge for PocketTTS model download, status, initialization, speech, pause/resume, cancellation, and cleanup. The bridge uses the CPU delegate for PocketTTS and runs inference on a background executor.
