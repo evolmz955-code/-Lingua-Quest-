@@ -20,7 +20,7 @@ import SessionReview from "../components/SessionReview";
 import InteractiveSpanishText from "../components/InteractiveSpanishText";
 import mascotStyles from "../components/MascotCompanions.module.css";
 import layoutStyles from "../components/NavigationOverrides.module.css";
-import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish, prepareNaturalSpanishVoice, isNaturalSpanishVoiceEnabled, isNaturalSpanishVoiceReady, disableNaturalSpanishVoice } from "../helpers/localSpeech";
+import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish, prepareNaturalSpanishVoice, onNaturalVoiceDownloadProgress, isNaturalSpanishVoiceEnabled, isNaturalSpanishVoiceReady, disableNaturalSpanishVoice } from "../helpers/localSpeech";
 import { createClozePrompt } from "../helpers/cloze";
 
 type Word = { id: number | string; spanish: string; persian: string; english?: string | null; example: string; tag: string; nextReviewAt?: Date };
@@ -374,6 +374,10 @@ export default function HomePage() {
     setNaturalVoiceStatus("loading");
     setNaturalVoiceError("");
     setToast("در حال آماده‌سازی صدای طبیعی اسپانیایی؛ بارگیری اولیه حدود ۱۲۱ مگابایت است...");
+    const stopProgress = onNaturalVoiceDownloadProgress(progress => {
+      const percent = progress.percent >= 0 ? ` · ${progress.percent}%` : "";
+      setToast(`در حال دانلود مدل صدای اسپانیایی: ${Math.round(progress.downloadedBytes / 1024 / 1024)} مگابایت${percent}`);
+    });
     try {
       const selectedVoice = await prepareNaturalSpanishVoice();
       setNaturalVoiceStatus("ready");
@@ -384,6 +388,8 @@ export default function HomePage() {
       setNaturalVoiceStatus("error");
       setNaturalVoiceError(message);
       setToast(message);
+    } finally {
+      stopProgress();
     }
   };
 
