@@ -233,8 +233,12 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
       initializationStage = "دریافت فایل‌های WASM";
       const wasmFiles = needsWasmCompatibilityBuild()
         ? {
-            wasmLoaderPath: `${MEDIAPIPE_WASM_URL}/audio_wasm_nosimd_internal.js`,
-            wasmBinaryPath: `${MEDIAPIPE_WASM_URL}/audio_wasm_nosimd_internal.wasm`,
+            // The no-SIMD assets are published in Google's MediaPipe asset
+            // bucket; the npm/jsDelivr package path does not serve this file.
+            wasmLoaderPath:
+              "https://storage.googleapis.com/mediapipe-assets/wasm/tasks/web/audio/wasm/audio_wasm_nosimd_internal.js",
+            wasmBinaryPath:
+              "https://storage.googleapis.com/mediapipe-assets/wasm/tasks/web/audio/wasm/audio_wasm_nosimd_internal.wasm",
           }
         : await FilesetResolver.forAudioTasks(MEDIAPIPE_WASM_URL);
 
