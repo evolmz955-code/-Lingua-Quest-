@@ -1,10 +1,16 @@
 type VoiceGender = "female" | "male";
+export type NaturalVoiceModel = "pocket" | "kokoro";
 
 type NeuralSpeechEngine = import("@mediapipe/tasks-audio").TextToSpeech;
 
 const NATURAL_VOICE_ENABLED_KEY = "lingua-quest-natural-es-es-enabled";
+const NATURAL_VOICE_MODEL_KEY = "lingua-quest-natural-es-model";
 const POCKET_TTS_MODEL_URL =
   "https://huggingface.co/litert-community/pocket-tts/resolve/main/pocket_tts_es_int8.litertlm";
+const KOKORO_GPU_MODEL_URL =
+  "https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm";
+const KOKORO_CPU_MODEL_URL =
+  "https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_fp16.litertlm";
 const MEDIAPIPE_WASM_URL =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@1.3.0/wasm";
 
@@ -12,6 +18,7 @@ let activeUtterance: SpeechSynthesisUtterance | null = null;
 let finishPlayback: (() => void) | null = null;
 let neuralEngine: NeuralSpeechEngine | null = null;
 let neuralEnginePromise: Promise<NeuralSpeechEngine> | null = null;
+let neuralEngineModel: NaturalVoiceModel | null = null;
 let activeAudioContext: AudioContext | null = null;
 let activeAudioSource: AudioBufferSourceNode | null = null;
 let playbackGeneration = 0;
@@ -57,10 +64,22 @@ function chooseSpanishVoice(
 }
 
 /**
- * The model is deliberately opt-in: the Spanish bundle is approximately 121 MB.
- * Text synthesis then runs locally, with no per-play API charge.
- * The documented Spanish (es-ES) voice in this bundle is Lola.
+ * Kokoro is the experimental default for new installs. Existing users who had
+ * PocketTTS enabled keep Lola until they explicitly choose another model.
  */
+export function getNaturalSpanishVoiceModel(): NaturalVoiceModel {
+  if (typeof window === "undefined") return "kokoro";
+  try {
+    const saved = window.localStorage.getItem(NATURAL_VOICE_MODEL_KEY);
+    if (saved === "pocket" || saved === "kokoro") return saved;
+    return window.localStorage.getItem(NATURAL_VOICE_ENABLED_KEY) === "true"
+      ? "pocket"
+      : "kokoro";
+  } catch {
+    return "kokoro";
+  }
+}
+
 export function isNaturalSpanishVoiceEnabled(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -82,7 +101,22 @@ export function disableNaturalSpanishVoice(): void {
   }
 }
 
-export async function prepareNaturalSpanishVoice(): Promise<string> {
+async function hasWebGpuAdapter(): Promise<boolean> {
+  if (typeof navigator === "undefined") return false;
+  const gpu = (navigator as Navigator & {
+    gpu?: { requestAdapter?: () => Promise<unknown> };
+  }).gpu;
+  if (!gpu?.requestAdapter) return false;
+  try {
+    return Boolean(await gpu.requestAdapter());
+  } catch {
+    return false;
+  }
+}
+
+export async function prepareNaturalSpanishVoice(
+  model: NaturalVoiceModel = getNaturalSpanishVoiceModel(),
+): Promise<string> {
   if (typeof window === "undefined" || typeof WebAssembly === "undefined") {
     throw new Error("مرورگر این دستگاه از موتور گفتار عصبی پشتیبانی نمی‌کند.");
   }
@@ -95,32 +129,61 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
   const audioContext = getAudioContext();
   await audioContext.resume();
 
+  // Only keep one large neural model resident at a time. This matters on iPad:
+  // loading both 121 MB PocketTTS and 295 MB Kokoro together wastes memory.
+  if (neuralEngineModel && neuralEngineModel !== model) {
+    try {
+      neuralEngine?.cancel();
+      neuralEngine?.close();
+    } catch {
+      // The old engine may already have been disposed.
+    }
+    neuralEngine = null;
+    neuralEnginePromise = null;
+    neuralEngineModel = null;
+  }
+
   if (!neuralEnginePromise && !neuralEngine) {
+    neuralEngineModel = model;
     neuralEnginePromise = (async () => {
       const { FilesetResolver, TextToSpeech } =
         await import("@mediapipe/tasks-audio");
       const wasmFiles = await FilesetResolver.forAudioTasks(MEDIAPIPE_WASM_URL);
-      return TextToSpeech.createFromOptions(wasmFiles, {
+      const useKokoroGpu = model === "kokoro" && await hasWebGpuAdapter();
+      const modelAssetPath = model === "pocket"
+        ? POCKET_TTS_MODEL_URL
+        : useKokoroGpu
+          ? KOKORO_GPU_MODEL_URL
+          : KOKORO_CPU_MODEL_URL;
+      const options = {
         baseOptions: {
-          modelAssetPath: POCKET_TTS_MODEL_URL,
-          delegate: "CPU",
+          modelAssetPath,
+          delegate: useKokoroGpu ? "GPU" as const : "CPU" as const,
         },
-        defaultVoiceId: "lola",
-        defaultLocale: "es-ES",
-      });
+        defaultVoiceId: model === "kokoro" ? "ef_dora" : "lola",
+        ...(model === "pocket" ? { defaultLocale: "es-ES" } : {}),
+      };
+      return TextToSpeech.createFromOptions(wasmFiles, options);
     })();
   }
 
   try {
     neuralEngine = neuralEngine ?? await neuralEnginePromise!;
+    neuralEngineModel = model;
     try {
       window.localStorage.setItem(NATURAL_VOICE_ENABLED_KEY, "true");
+      window.localStorage.setItem(NATURAL_VOICE_MODEL_KEY, model);
     } catch {
       // The current page can still use the loaded model for this session.
+    }
+    if (model === "kokoro") {
+      return `Kokoro · Dora / Alex · es · ${await hasWebGpuAdapter() ? "GPU" : "CPU"}`;
     }
     return "Lola · PocketTTS · es-ES";
   } catch (error) {
     neuralEnginePromise = null;
+    neuralEngineModel = null;
+    neuralEngine = null;
     throw new Error(
       error instanceof Error
         ? `بارگیری صدای طبیعی ناموفق بود: ${error.message}`
@@ -133,6 +196,7 @@ async function playNeuralSpanish(
   text: string,
   rate: number,
   generation: number,
+  voiceId: string,
 ): Promise<void> {
   if (!neuralEngine) throw new Error("موتور صدای طبیعی هنوز آماده نیست.");
 
@@ -144,7 +208,7 @@ async function playNeuralSpanish(
   }
 
   try {
-    const result = await neuralEngine.synthesize(text, { voiceId: "lola" });
+    const result = await neuralEngine.synthesize(text, { voiceId });
     if (generation !== playbackGeneration) return;
 
     // Respect a pause pressed while the model was still synthesizing audio.
@@ -204,26 +268,33 @@ export async function speakLocalSpanish(
   await stopLocalSpanish();
   const generation = playbackGeneration;
 
-  // Lola is the documented Spanish (Spain) voice in this offline model.
-  // Male dialogue lines continue using the selected es-ES device voice.
-  if (isNaturalSpanishVoiceEnabled() && gender === "female") {
+  // Kokoro provides offline female and male Spanish voices. PocketTTS Lola
+  // remains available as the es-ES-labelled female alternative.
+  const selectedModel = getNaturalSpanishVoiceModel();
+  const useNeuralVoice = isNaturalSpanishVoiceEnabled()
+    && (selectedModel === "kokoro" || gender === "female");
+  if (useNeuralVoice) {
     neuralSpeakInProgress = true;
     neuralPauseRequested = false;
+    const voiceId = selectedModel === "kokoro"
+      ? gender === "female" ? "ef_dora" : "em_alex"
+      : "lola";
     try {
-      await prepareNaturalSpanishVoice();
+      await prepareNaturalSpanishVoice(selectedModel);
       if (generation !== playbackGeneration) return null;
-      await playNeuralSpanish(clean, rate, generation);
+      await playNeuralSpanish(clean, rate, generation, voiceId);
       if (generation !== playbackGeneration) return null;
-      return "Lola · PocketTTS · es-ES";
+      return selectedModel === "kokoro"
+        ? `Kokoro · ${gender === "female" ? "Dora" : "Alex"} · es`
+        : "Lola · PocketTTS · es-ES";
     } catch (error) {
       // Stop/cancel must not unexpectedly fall back and start speaking again.
       if (generation !== playbackGeneration) return null;
-      // Do not silently claim Lola is playing when device speech took over.
-      console.error("PocketTTS playback failed:", error);
+      console.error(`${selectedModel} playback failed:`, error);
       throw new Error(
         error instanceof Error
-          ? `صدای طبیعی Lola پخش نشد: ${error.message}`
-          : "صدای طبیعی Lola پخش نشد. در تنظیمات می‌توانی به صدای دستگاه برگردی.",
+          ? `پخش صدای طبیعی ناموفق بود: ${error.message}`
+          : "صدای طبیعی پخش نشد. در تنظیمات می‌توانی مدل دیگر یا صدای دستگاه را انتخاب کنی.",
       );
     } finally {
       if (generation === playbackGeneration) {
