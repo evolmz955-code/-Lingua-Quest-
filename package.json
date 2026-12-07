@@ -13,7 +13,9 @@
     "start": "tsx server/index.ts",
     "typecheck:server": "tsc --noEmit -p tsconfig.server.json",
     "db:migrate": "tsx server/migrate.ts",
-    "test:logic": "tsx scripts/test-cloze.ts"
+    "test:logic": "tsx scripts/test-cloze.ts",
+    "cap:sync": "npm run build && cap sync android",
+    "cap:open": "cap open android"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.76.1",
@@ -64,7 +66,9 @@
     "express": "^5.1.0",
     "dotenv": "^16.6.1",
     "tsx": "^4.20.6",
-    "nodemailer": "10.6.3"
+    "nodemailer": "10.6.3",
+    "@capacitor/core": "^8.0.0",
+    "@capacitor/android": "^8.0.0"
   },
   "devDependencies": {
     "@types/react": "^19.0.0",
@@ -75,7 +79,8 @@
     "@types/express": "^5.0.3",
     "@types/node": "^22.15.30",
     "concurrently": "^9.2.1",
-    "@types/nodemailer": "^6.4.17"
+    "@types/nodemailer": "^6.4.17",
+    "@capacitor/cli": "^8.0.0"
   },
   "engines": {
     "node": ">=20.19.0"
