@@ -3,6 +3,7 @@ type VoiceGender = "female" | "male";
 type NeuralSpeechEngine = import("@mediapipe/tasks-audio").TextToSpeech;
 
 const NATURAL_VOICE_ENABLED_KEY = "lingua-quest-natural-es-es-enabled";
+const CLOUD_VOICE_ENABLED_KEY = "lingua-quest-cloud-es-es-enabled";
 const POCKET_TTS_MODEL_URL =
   "https://huggingface.co/litert-community/pocket-tts/resolve/main/pocket_tts_es_int8.litertlm";
 const MEDIAPIPE_WASM_URL =
@@ -17,6 +18,10 @@ let activeAudioSource: AudioBufferSourceNode | null = null;
 let playbackGeneration = 0;
 let neuralSpeakInProgress = false;
 let neuralPauseRequested = false;
+let activeCloudAudio: HTMLAudioElement | null = null;
+let activeCloudAudioUrl: string | null = null;
+let cloudSpeakInProgress = false;
+let cloudPauseRequested = false;
 
 function getAudioContext(): AudioContext {
   if (!activeAudioContext || activeAudioContext.state === "closed") {
@@ -67,6 +72,24 @@ export function isNaturalSpanishVoiceEnabled(): boolean {
     return window.localStorage.getItem(NATURAL_VOICE_ENABLED_KEY) === "true";
   } catch {
     return false;
+  }
+}
+
+export function isCloudSpanishVoiceEnabled(): boolean {
+  if (typeof window === "undefined") return false;
+  try {
+    return window.localStorage.getItem(CLOUD_VOICE_ENABLED_KEY) === "true";
+  } catch {
+    return false;
+  }
+}
+
+export function setCloudSpanishVoiceEnabled(enabled: boolean): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.localStorage.setItem(CLOUD_VOICE_ENABLED_KEY, enabled ? "true" : "false");
+  } catch {
+    // The preference remains usable for the current page even if storage is blocked.
   }
 }
 
@@ -193,6 +216,80 @@ async function playNeuralSpanish(
   }
 }
 
+async function playCloudSpanish(
+  text: string,
+  rate: number,
+  gender: VoiceGender,
+  generation: number,
+): Promise<string | null> {
+  const response = await fetch("/_api/speech/synthesize", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ text, rate, gender }),
+  });
+
+  const payload = await response.json().catch(() => ({})) as {
+    audioContent?: string;
+    contentType?: string;
+    voiceName?: string;
+    error?: string;
+  };
+  if (!response.ok) {
+    throw new Error(payload.error || "صدای آنلاین در دسترس نیست؛ تنظیمات سرور را بررسی کن.");
+  }
+  if (generation !== playbackGeneration) return null;
+  if (!payload.audioContent) throw new Error("سرویس صدای آنلاین فایل صوتی برنگرداند.");
+
+  const binary = atob(payload.audioContent);
+  const bytes = new Uint8Array(binary.length);
+  for (let index = 0; index < binary.length; index += 1) {
+    bytes[index] = binary.charCodeAt(index);
+  }
+
+  const objectUrl = URL.createObjectURL(
+    new Blob([bytes], { type: payload.contentType || "audio/mpeg" }),
+  );
+  const audio = new Audio(objectUrl);
+  audio.preload = "auto";
+  activeCloudAudio = audio;
+  activeCloudAudioUrl = objectUrl;
+
+  await new Promise<void>((resolve, reject) => {
+    let settled = false;
+    const cleanup = () => {
+      if (settled) return;
+      settled = true;
+      audio.onended = null;
+      audio.onerror = null;
+      if (activeCloudAudio === audio) activeCloudAudio = null;
+      if (activeCloudAudioUrl === objectUrl) {
+        URL.revokeObjectURL(objectUrl);
+        activeCloudAudioUrl = null;
+      }
+      if (finishPlayback === finishCallback) finishPlayback = null;
+    };
+    const finish = (error?: Error) => {
+      if (settled) return;
+      cleanup();
+      if (error) reject(error);
+      else resolve();
+    };
+    const finishCallback = () => finish();
+    finishPlayback = finishCallback;
+    audio.onended = () => finish();
+    audio.onerror = () => finish(new Error("پخش فایل صوتی آنلاین ناموفق بود."));
+
+    const starting = audio.play();
+    if (cloudPauseRequested) audio.pause();
+    void starting.catch(error => {
+      finish(error instanceof Error ? error : new Error("مرورگر اجازهٔ پخش صدای آنلاین را نداد."));
+    });
+  });
+
+  return payload.voiceName || "Google Cloud Chirp 3 HD · es-ES";
+}
+
 export async function speakLocalSpanish(
   text: string,
   rate = 0.92,
@@ -203,6 +300,28 @@ export async function speakLocalSpanish(
   if (!clean) return null;
   await stopLocalSpanish();
   const generation = playbackGeneration;
+
+  if (isCloudSpanishVoiceEnabled()) {
+    cloudSpeakInProgress = true;
+    cloudPauseRequested = false;
+    try {
+      const voiceName = await playCloudSpanish(clean, rate, gender, generation);
+      return generation === playbackGeneration ? voiceName : null;
+    } catch (error) {
+      if (generation !== playbackGeneration) return null;
+      console.error("Google Chirp 3 HD playback failed:", error);
+      throw new Error(
+        error instanceof Error
+          ? `صدای طبیعی آنلاین پخش نشد: ${error.message}`
+          : "صدای طبیعی آنلاین پخش نشد؛ اتصال اینترنت و تنظیمات سرور را بررسی کن.",
+      );
+    } finally {
+      if (generation === playbackGeneration) {
+        cloudSpeakInProgress = false;
+        cloudPauseRequested = false;
+      }
+    }
+  }
 
   // Lola is the documented Spanish (Spain) voice in this offline model.
   // Male dialogue lines continue using the selected es-ES device voice.
@@ -284,6 +403,18 @@ export async function stopLocalSpanish(): Promise<void> {
   const finish = finishPlayback;
   finishPlayback = null;
   activeUtterance = null;
+  cloudSpeakInProgress = false;
+  cloudPauseRequested = false;
+  const cloudAudio = activeCloudAudio;
+  activeCloudAudio = null;
+  if (cloudAudio) {
+    cloudAudio.pause();
+    cloudAudio.currentTime = 0;
+  }
+  if (activeCloudAudioUrl) {
+    URL.revokeObjectURL(activeCloudAudioUrl);
+    activeCloudAudioUrl = null;
+  }
   if (typeof window !== "undefined" && window.speechSynthesis) {
     window.speechSynthesis.cancel();
   }
@@ -310,6 +441,11 @@ export async function stopLocalSpanish(): Promise<void> {
 }
 
 export function pauseLocalSpanish(): void {
+  if (cloudSpeakInProgress) {
+    cloudPauseRequested = true;
+    activeCloudAudio?.pause();
+    return;
+  }
   if (neuralSpeakInProgress) {
     neuralPauseRequested = true;
     if (activeAudioContext?.state === "running") {
@@ -331,6 +467,13 @@ export function pauseLocalSpanish(): void {
 }
 
 export function resumeLocalSpanish(): void {
+  if (cloudSpeakInProgress) {
+    cloudPauseRequested = false;
+    if (activeCloudAudio?.paused) {
+      void activeCloudAudio.play().catch(() => undefined);
+    }
+    return;
+  }
   if (neuralSpeakInProgress) {
     neuralPauseRequested = false;
     if (activeAudioContext?.state === "suspended") {
@@ -348,7 +491,9 @@ export function resumeLocalSpanish(): void {
 }
 
 export function isLocalSpanishPaused(): boolean {
-  return (neuralSpeakInProgress && neuralPauseRequested)
+  return (cloudSpeakInProgress && cloudPauseRequested)
+    || (activeCloudAudio !== null && activeCloudAudio.paused)
+    || (neuralSpeakInProgress && neuralPauseRequested)
     || (activeAudioSource !== null && activeAudioContext?.state === "suspended")
     || (typeof window !== "undefined" && !!window.speechSynthesis?.paused);
 }

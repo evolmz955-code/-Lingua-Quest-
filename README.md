@@ -32,6 +32,17 @@ The app includes an **optional on-device neural voice** for Spain Spanish:
 
 The model is licensed CC BY 4.0 and requires attribution to Kyutai. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
+### Optional online neural voices
+
+The audio settings also support **Google Cloud Text-to-Speech Chirp 3: HD** for both speakers in natural Spain Spanish:
+- Female: `es-ES-Chirp3-HD-Vindemiatrix`
+- Male: `es-ES-Chirp3-HD-Charon`
+- Set `GOOGLE_TTS_API_KEY` on the server to enable it. The key is never sent to the browser. The option remains unavailable until the server confirms the key is configured.
+- Online synthesis sends the text to Google Cloud; it requires internet access and explicit activation in the app. It takes priority over PocketTTS while enabled.
+- Google currently lists a 1-million-character monthly free usage allowance for Chirp 3 HD, then US$30 per million characters. Billing must be enabled and usage beyond the allowance can be charged automatically. Check Google's pricing page before enabling: https://cloud.google.com/text-to-speech/pricing.
+
+PocketTTS remains the private, offline, no-per-play-cost option for its female Lola voice. The browser/device voice remains the fallback when neither neural option is selected.
+
 ## Migration status
 
 The React application source, page components, styles, endpoint schemas, and dependency inventory have been transferred from Floot. A standalone Vite entry point and build configuration are now present.

@@ -67,6 +67,17 @@ assert.equal(session.response.status, 200, "Session endpoint should authenticate
 assert.equal(session.data.user.email, email);
 console.log("✓ Authenticated session lookup");
 
+const speechStatus = await api("/_api/speech/status");
+assert.equal(speechStatus.response.status, 200);
+assert.equal(speechStatus.data.configured, false, "Online TTS must stay disabled when no server key is configured.");
+assert.equal(speechStatus.data.locale, "es-ES");
+const speechWithoutKey = await api("/_api/speech/synthesize", {
+  method: "POST",
+  body: { text: "Hola, ¿qué tal?", gender: "female", rate: 0.92 },
+});
+assert.equal(speechWithoutKey.response.status, 503, "Online TTS should report a missing server key without exposing secrets.");
+console.log("✓ Neural speech status and missing-key safety");
+
 const added = await api("/_api/vocabulary", {
   method: "POST",
   body: {

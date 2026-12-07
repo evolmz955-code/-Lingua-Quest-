@@ -21,6 +21,8 @@ import { handle as reviewChat } from "../endpoints/chat/review_POST";
 import { handle as translateText } from "../endpoints/language/translate_POST";
 import { handle as generateGrammarLesson } from "../endpoints/grammar/generate_POST";
 import { handle as importLibraryContent } from "../endpoints/library/import_POST";
+import { handle as getSpeechStatus } from "../endpoints/speech/status_GET";
+import { handle as synthesizeSpeech } from "../endpoints/speech/synthesize_POST";
 
 type WebHandler = (request: Request) => Promise<Response>;
 
@@ -123,6 +125,12 @@ const aiLimiter = createRateLimiter({
   windowMs: 60_000,
   message: "برای جلوگیری از مصرف ناخواستهٔ اعتبار، کمی صبر کن و دوباره تلاش کن.",
 });
+const speechLimiter = createRateLimiter({
+  bucket: "speech",
+  limit: 30,
+  windowMs: 60_000,
+  message: "درخواست‌های صدای آنلاین زیاد شده است؛ کمی صبر کن و دوباره تلاش کن.",
+});
 
 app.use("/_api", apiLimiter);
 
@@ -210,6 +218,8 @@ app.post("/_api/chat/review", aiLimiter, bridge(reviewChat));
 app.post("/_api/language/translate", aiLimiter, bridge(translateText));
 app.post("/_api/grammar/generate", aiLimiter, bridge(generateGrammarLesson));
 app.post("/_api/library/import", aiLimiter, bridge(importLibraryContent));
+app.get("/_api/speech/status", bridge(getSpeechStatus));
+app.post("/_api/speech/synthesize", speechLimiter, bridge(synthesizeSpeech));
 
 app.use("/_api", (_request, response) => {
   response.status(501).json({

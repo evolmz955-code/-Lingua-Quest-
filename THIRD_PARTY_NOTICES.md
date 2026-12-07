@@ -20,3 +20,13 @@ The app currently uses `lola` as its female Spain-Spanish voice. Male lines in t
 ## Runtime assets
 
 The neural runtime loads MediaPipe WebAssembly files from jsDelivr and the PocketTTS model bundle from Hugging Face. These are downloaded by the browser at first activation. The model is not embedded in the repository or downloaded automatically at app startup.
+
+
+## Optional Google Cloud Text-to-Speech
+
+- Service: Google Cloud Text-to-Speech, Chirp 3: HD.
+- Spanish (Spain) voices: `es-ES-Chirp3-HD-Vindemiatrix` (female) and `es-ES-Chirp3-HD-Charon` (male).
+- Enabled only when `GOOGLE_TTS_API_KEY` is configured on the server and the learner explicitly activates online speech.
+- Spoken text is sent to Google Cloud for synthesis. The API key must remain server-side.
+- Documentation: https://cloud.google.com/text-to-speech/docs/list-voices-and-types
+- Pricing: https://cloud.google.com/text-to-speech/pricing
