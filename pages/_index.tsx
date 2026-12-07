@@ -846,7 +846,7 @@ export default function HomePage() {
     <div><Volume2 size={20}/></div>
     <section><strong>صدای عصبی آفلاین اسپانیایی</strong><span>{naturalVoiceModel === "kokoro" ? "Kokoro · Dora / Alex · es" : "PocketTTS · Lola · es-ES"}</span></section>
   </div>
-  <label className={styles.audioModelSelect}>مدل صدا
+  <label style={{display:"grid",gap:9}}>مدل صدا
     <select value={naturalVoiceModel} onChange={event => { setNaturalVoiceModel(event.target.value as NaturalVoiceModel); setNaturalVoiceError(""); }}>
       <option value="kokoro">Kokoro · صدای زنانه و مردانه · ۲۹۵ مگابایت</option>
       <option value="pocket">PocketTTS · صدای زنانه Lola · ۱۲۱ مگابایت</option>
