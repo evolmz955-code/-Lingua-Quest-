@@ -9,7 +9,15 @@
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 - Attribution: PocketTTS by Kyutai. The LiteRT model bundle is distributed through the LiteRT Community model repository.
 
-The app currently uses `lola` as its female Spain-Spanish voice. Male lines in the two-speaker dialogue studio use the device's selected Spain-Spanish voice.
+The app keeps PocketTTS `lola` as an es-ES-labelled female option. Kokoro is an optional experimental model with Spanish voice IDs `ef_dora` (female) and `em_alex` / `em_santa` (male). Kokoro exposes Spanish as the generic `es` locale; it is not documented as a Spain-specific accent.
+
+## Kokoro-82M Spanish model
+
+- Model bundles: `kokoro_int8_gpu_fp16.litertlm` (GPU) and `kokoro_int8_fp16.litertlm` (CPU fallback)
+- Model repository: https://huggingface.co/litert-community/Kokoro-82M
+- Download size: approximately 295 MB
+- License: Apache License 2.0
+- Runtime: on-device MediaPipe Text-to-Speech; no per-play API charge
 
 ## MediaPipe Tasks Audio
 
@@ -19,4 +27,4 @@ The app currently uses `lola` as its female Spain-Spanish voice. Male lines in t
 
 ## Runtime assets
 
-The neural runtime loads MediaPipe WebAssembly files from jsDelivr and the PocketTTS model bundle from Hugging Face. These are downloaded by the browser at first activation. The model is not embedded in the repository or downloaded automatically at app startup.
+The neural runtime loads MediaPipe WebAssembly files from jsDelivr and the selected PocketTTS or Kokoro model bundle from Hugging Face. These are downloaded by the browser at first activation. Model files are not embedded in the repository or downloaded automatically at app startup.
