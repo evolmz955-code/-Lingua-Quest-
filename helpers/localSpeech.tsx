@@ -19,6 +19,7 @@ let finishPlayback: (() => void) | null = null;
 let neuralEngine: NeuralSpeechEngine | null = null;
 let neuralEnginePromise: Promise<NeuralSpeechEngine> | null = null;
 let neuralEngineModel: NaturalVoiceModel | null = null;
+let neuralEngineDelegate: "GPU" | "CPU" = "CPU";
 let activeAudioContext: AudioContext | null = null;
 let activeAudioSource: AudioBufferSourceNode | null = null;
 let playbackGeneration = 0;
@@ -132,15 +133,20 @@ export async function prepareNaturalSpanishVoice(
   // Only keep one large neural model resident at a time. This matters on iPad:
   // loading both 121 MB PocketTTS and 295 MB Kokoro together wastes memory.
   if (neuralEngineModel && neuralEngineModel !== model) {
+    let previousEngine = neuralEngine;
+    if (!previousEngine && neuralEnginePromise) {
+      previousEngine = await neuralEnginePromise.catch(() => null);
+    }
     try {
-      neuralEngine?.cancel();
-      neuralEngine?.close();
+      previousEngine?.cancel();
+      previousEngine?.close();
     } catch {
       // The old engine may already have been disposed.
     }
     neuralEngine = null;
     neuralEnginePromise = null;
     neuralEngineModel = null;
+    neuralEngineDelegate = "CPU";
   }
 
   if (!neuralEnginePromise && !neuralEngine) {
@@ -150,6 +156,7 @@ export async function prepareNaturalSpanishVoice(
         await import("@mediapipe/tasks-audio");
       const wasmFiles = await FilesetResolver.forAudioTasks(MEDIAPIPE_WASM_URL);
       const useKokoroGpu = model === "kokoro" && await hasWebGpuAdapter();
+      neuralEngineDelegate = useKokoroGpu ? "GPU" : "CPU";
       const modelAssetPath = model === "pocket"
         ? POCKET_TTS_MODEL_URL
         : useKokoroGpu
@@ -177,13 +184,14 @@ export async function prepareNaturalSpanishVoice(
       // The current page can still use the loaded model for this session.
     }
     if (model === "kokoro") {
-      return `Kokoro · Dora / Alex · es · ${await hasWebGpuAdapter() ? "GPU" : "CPU"}`;
+      return `Kokoro · Dora / Alex · es · ${neuralEngineDelegate}`;
     }
     return "Lola · PocketTTS · es-ES";
   } catch (error) {
     neuralEnginePromise = null;
     neuralEngineModel = null;
     neuralEngine = null;
+    neuralEngineDelegate = "CPU";
     throw new Error(
       error instanceof Error
         ? `بارگیری صدای طبیعی ناموفق بود: ${error.message}`
