@@ -26,6 +26,7 @@ interface NativePocketTTS {
   ): Promise<{ remove(): Promise<void> }>;
   getStatus(): Promise<{ downloaded: boolean; ready: boolean; sizeBytes: number }>;
   downloadModel(): Promise<{ downloaded: boolean; sizeBytes: number }>;
+  cancelDownload(): Promise<void>;
   initialize(): Promise<{ ready: boolean; voiceId: string; locale: string }>;
   speak(options: { text: string; rate: number; voiceId: string }): Promise<void>;
   stop(): Promise<void>;
@@ -110,6 +111,12 @@ export function isNaturalSpanishVoiceEnabled(): boolean {
 
 export function isNaturalSpanishVoiceReady(): boolean {
   return nativeEngineReady || neuralEngine !== null;
+}
+
+export async function cancelNaturalSpanishVoiceDownload(): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await NativePocketTTS.cancelDownload().catch(() => undefined);
+  }
 }
 
 export function disableNaturalSpanishVoice(): void {
