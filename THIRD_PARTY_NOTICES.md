@@ -21,7 +21,7 @@ The upstream voice catalogue labels this language as `es`; it does not explicitl
 - License: Creative Commons Attribution 4.0 International (CC BY 4.0)
 - Attribution: PocketTTS by Kyutai. The LiteRT model bundle is distributed through the LiteRT Community model repository.
 
-PocketTTS remains available as the reference `es-ES) female voice. Male lines use the selected device voice when PocketTTS is selected.
+PocketTTS remains available as the reference `es-ES` female voice. Male lines use the selected device voice when PocketTTS is selected.
 
 ## MediaPipe Tasks Audio
 
