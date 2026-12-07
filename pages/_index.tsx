@@ -20,7 +20,7 @@ import SessionReview from "../components/SessionReview";
 import InteractiveSpanishText from "../components/InteractiveSpanishText";
 import mascotStyles from "../components/MascotCompanions.module.css";
 import layoutStyles from "../components/NavigationOverrides.module.css";
-import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish, prepareNaturalSpanishVoice, onNaturalVoiceDownloadProgress, isNaturalSpanishVoiceEnabled, isNaturalSpanishVoiceReady, disableNaturalSpanishVoice } from "../helpers/localSpeech";
+import { speakLocalSpanish, stopLocalSpanish, pauseLocalSpanish, resumeLocalSpanish, prepareNaturalSpanishVoice, onNaturalVoiceDownloadProgress, cancelNaturalSpanishVoiceDownload, isNaturalSpanishVoiceEnabled, isNaturalSpanishVoiceReady, disableNaturalSpanishVoice } from "../helpers/localSpeech";
 import { createClozePrompt } from "../helpers/cloze";
 
 type Word = { id: number | string; spanish: string; persian: string; english?: string | null; example: string; tag: string; nextReviewAt?: Date };
@@ -845,12 +845,13 @@ export default function HomePage() {
     <div><Volume2 size={20}/></div>
     <section><strong>صدای طبیعی اسپانیاییِ اسپانیا</strong><span>PocketTTS · Lola · es-ES</span></section>
   </div>
-  <p className={styles.modalNote}>این موتور عصبی آفلاین از صدای Lola با لهجهٔ اسپانیاییِ اسپانیا استفاده می‌کند. بارگیری نخست حدود ۱۲۱ مگابایت است؛ پس از آماده‌سازی، گفتار روی دستگاه تولید می‌شود و برای هر بار پخش هزینهٔ API ندارد. خط‌های گویندهٔ مرد در استودیو از صدای es-ES انتخاب‌شدهٔ دستگاه استفاده می‌کنند. متن برای تولید صدا به سرور ارسال نمی‌شود، اما MediaPipe ممکن است آمار فنی و عملکرد استفاده از SDK را جمع‌آوری کند.</p>
+  <p className={styles.modalNote}>این موتور عصبی آفلاین از صدای Lola با لهجهٔ اسپانیاییِ اسپانیا استفاده می‌کند. بارگیری نخست حدود ۱۲۱ مگابایت است؛ پس از آماده‌سازی، گفتار روی دستگاه تولید می‌شود و برای هر بار پخش هزینهٔ API ندارد. خط‌های گویندهٔ مرد در استودیو از صدای es-ES انتخاب‌شدهٔ دستگاه استفاده می‌کنند. متن برای تولید صدا به سرور ارسال نمی‌شود، اما MediaPipe ممکن است آمار فنی و عملکرد استفاده از SDK را جمع‌آوری کند. مدل PocketTTS از Kyutai با بسته‌بندی LiteRT Community و مجوز CC BY 4.0 ارائه شده است.</p>
   {naturalVoiceStatus === "loading" && <p className={styles.modalNote}>در حال دریافت و آماده‌سازی مدل؛ صفحه را نبند.</p>}
   {naturalVoiceStatus === "ready" && <p className={styles.modalNote}>صدای طبیعی Lola با لهجهٔ es-ES آماده است.</p>}
   {naturalVoiceError && <p className={styles.emptyState}>{naturalVoiceError} صدای دستگاه همچنان به‌عنوان جایگزین در دسترس است.</p>}
   <div className={styles.audioActions}>
     {naturalVoiceStatus !== "disabled" && <Button onClick={activateNaturalSpanishVoice} disabled={naturalVoiceStatus === "loading"}>{naturalVoiceStatus === "loading" ? "در حال آماده‌سازی..." : "بارگیری / آماده‌سازی دوباره"}</Button>}
+    {naturalVoiceStatus === "loading" && <Button variant="secondary" onClick={() => { void cancelNaturalSpanishVoiceDownload(); setNaturalVoiceStatus("disabled"); setToast("بارگیری مدل لغو شد."); }}>لغو بارگیری</Button>}
     {naturalVoiceStatus === "disabled" && <Button onClick={activateNaturalSpanishVoice}>دانلود و فعال‌سازی صدای طبیعی · ۱۲۱ مگابایت</Button>}
     {naturalVoiceStatus !== "disabled" && <Button variant="secondary" onClick={playNaturalSpanishSample} disabled={naturalVoiceStatus === "loading"}>شنیدن نمونهٔ صدای انتخاب‌شده</Button>}
     {naturalVoiceStatus !== "disabled" && <Button variant="secondary" onClick={turnOffNaturalSpanishVoice} disabled={naturalVoiceStatus === "loading"}>استفاده از صدای دستگاه</Button>}
