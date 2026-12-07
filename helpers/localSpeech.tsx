@@ -14,6 +14,18 @@ const KOKORO_CPU_MODEL_URL =
 const MEDIAPIPE_WASM_URL =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@1.3.0/wasm";
 
+// iPadOS Safari/WebKit can pass MediaPipe's basic SIMD probe but still reject
+// relaxed-SIMD opcodes in the optimized WASM binary. Use the compatibility
+// no-SIMD build on Apple mobile browsers instead.
+function needsWasmCompatibilityBuild(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const userAgent = navigator.userAgent;
+  const isIOSDevice = /iPad|iPhone|iPod/i.test(userAgent);
+  const isIPadOSDesktopMode =
+    navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  return isIOSDevice || isIPadOSDesktopMode;
+}
+
 let selectedEngineInMemory: NaturalSpanishVoiceEngine = "kokoro";
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let finishPlayback: (() => void) | null = null;
@@ -175,7 +187,12 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
     neuralEnginePromise = (async () => {
       const { FilesetResolver, TextToSpeech } =
         await import("@mediapipe/tasks-audio");
-      const wasmFiles = await FilesetResolver.forAudioTasks(MEDIAPIPE_WASM_URL);
+      const wasmFiles = needsWasmCompatibilityBuild()
+        ? {
+            wasmLoaderPath: `${MEDIAPIPE_WASM_URL}/audio_wasm_nosimd_internal.js`,
+            wasmBinaryPath: `${MEDIAPIPE_WASM_URL}/audio_wasm_nosimd_internal.wasm`,
+          }
+        : await FilesetResolver.forAudioTasks(MEDIAPIPE_WASM_URL);
 
       if (selectedEngine === "kokoro") {
         const useGpu = await supportsWebGpu();
