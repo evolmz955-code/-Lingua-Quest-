@@ -1,22 +1,84 @@
 type VoiceGender = "female" | "male";
+export type NaturalSpanishVoiceEngine = "kokoro" | "pocket";
 
 type NeuralSpeechEngine = import("@mediapipe/tasks-audio").TextToSpeech;
 
 const NATURAL_VOICE_ENABLED_KEY = "lingua-quest-natural-es-es-enabled";
+const NATURAL_VOICE_ENGINE_KEY = "lingua-quest-natural-es-es-engine";
 const POCKET_TTS_MODEL_URL =
   "https://huggingface.co/litert-community/pocket-tts/resolve/main/pocket_tts_es_int8.litertlm";
+const KOKORO_GPU_MODEL_URL =
+  "https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_gpu_fp16.litertlm";
+const KOKORO_CPU_MODEL_URL =
+  "https://huggingface.co/litert-community/Kokoro-82M/resolve/main/kokoro_int8_fp16.litertlm";
 const MEDIAPIPE_WASM_URL =
   "https://cdn.jsdelivr.net/npm/@mediapipe/tasks-audio@1.3.0/wasm";
 
+// iPadOS Safari/WebKit can pass MediaPipe's basic SIMD probe but still reject
+// relaxed-SIMD opcodes in the optimized WASM binary. Use the compatibility
+// no-SIMD build on Apple mobile browsers instead.
+function needsWasmCompatibilityBuild(): boolean {
+  if (typeof navigator === "undefined") return false;
+  const userAgent = navigator.userAgent;
+  const isIOSDevice = /iPad|iPhone|iPod/i.test(userAgent);
+  const isIPadOSDesktopMode =
+    navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1;
+  return isIOSDevice || isIPadOSDesktopMode;
+}
+
+let selectedEngineInMemory: NaturalSpanishVoiceEngine = "kokoro";
 let activeUtterance: SpeechSynthesisUtterance | null = null;
 let finishPlayback: (() => void) | null = null;
 let neuralEngine: NeuralSpeechEngine | null = null;
 let neuralEnginePromise: Promise<NeuralSpeechEngine> | null = null;
+let neuralEngineModel: NaturalSpanishVoiceEngine | null = null;
 let activeAudioContext: AudioContext | null = null;
 let activeAudioSource: AudioBufferSourceNode | null = null;
 let playbackGeneration = 0;
 let neuralSpeakInProgress = false;
 let neuralPauseRequested = false;
+
+function describeVoiceInitializationError(error: unknown): string {
+  if (error instanceof Error) {
+    const cause = (error as Error & { cause?: unknown }).cause;
+    return cause === undefined
+      ? `${error.name}: ${error.message}`
+      : `${error.name}: ${error.message}; علت: ${describeVoiceInitializationError(cause)}`;
+  }
+  if (typeof error === "string") return error;
+  if (typeof Event !== "undefined" && error instanceof Event) {
+    const target = error.target as (EventTarget & {
+      src?: string;
+      currentSrc?: string;
+      status?: number;
+      statusText?: string;
+      error?: unknown;
+      message?: string;
+    }) | null;
+    const details = [
+      `event=${error.type || "unknown"}`,
+      target?.constructor?.name ? `target=${target.constructor.name}` : "",
+      target?.status ? `status=${target.status}` : "",
+      target?.statusText || "",
+      target?.currentSrc || target?.src || "",
+      target?.message || "",
+      target?.error ? describeVoiceInitializationError(target.error) : "",
+    ].filter(Boolean);
+    return details.join("; ") || "مرورگر یک رویداد خطا فرستاد اما جزئیات آن را ارائه نکرد.";
+  }
+  if (error && typeof error === "object") {
+    const value = error as Record<string, unknown>;
+    const parts = ["name", "message", "code", "status", "statusText", "url"]
+      .filter(key => value[key] !== undefined)
+      .map(key => `${key}=${String(value[key])}`);
+    if (parts.length) return parts.join("; ");
+  }
+  try {
+    return String(error);
+  } catch {
+    return "خطای نامشخص";
+  }
+}
 
 function getAudioContext(): AudioContext {
   if (!activeAudioContext || activeAudioContext.state === "closed") {
@@ -56,11 +118,47 @@ function chooseSpanishVoice(
   return ranked.find(voice => genderPattern.test(voice.name)) ?? ranked[0];
 }
 
-/**
- * The model is deliberately opt-in: the Spanish bundle is approximately 121 MB.
- * Text synthesis then runs locally, with no per-play API charge.
- * The documented Spanish (es-ES) voice in this bundle is Lola.
- */
+/** Kokoro is the recommended experimental engine; PocketTTS remains the es-ES reference voice. */
+export function getNaturalSpanishVoiceEngine(): NaturalSpanishVoiceEngine {
+  if (typeof window !== "undefined") {
+    try {
+      const stored = window.localStorage.getItem(NATURAL_VOICE_ENGINE_KEY);
+      if (stored === "kokoro" || stored === "pocket") selectedEngineInMemory = stored;
+    } catch {
+      // Keep the in-memory preference when storage is unavailable.
+    }
+  }
+  return selectedEngineInMemory;
+}
+
+export async function selectNaturalSpanishVoiceEngine(
+  engine: NaturalSpanishVoiceEngine,
+): Promise<void> {
+  if (engine !== "kokoro" && engine !== "pocket") return;
+  if (getNaturalSpanishVoiceEngine() === engine) return;
+
+  await stopLocalSpanish();
+  let engineToClose = neuralEngine;
+  if (!engineToClose && neuralEnginePromise) {
+    engineToClose = await neuralEnginePromise.catch(() => null);
+  }
+  try {
+    engineToClose?.cancel();
+    engineToClose?.close();
+  } catch {
+    // The browser may already have released the underlying runtime.
+  }
+  neuralEngine = null;
+  neuralEnginePromise = null;
+  neuralEngineModel = null;
+  selectedEngineInMemory = engine;
+  try {
+    window.localStorage.setItem(NATURAL_VOICE_ENGINE_KEY, engine);
+  } catch {
+    // The engine remains selected for this session.
+  }
+}
+
 export function isNaturalSpanishVoiceEnabled(): boolean {
   if (typeof window === "undefined") return false;
   try {
@@ -82,24 +180,86 @@ export function disableNaturalSpanishVoice(): void {
   }
 }
 
+async function supportsWebGpu(): Promise<boolean> {
+  if (typeof navigator === "undefined") return false;
+  const browserWithGpu = navigator as Navigator & {
+    gpu?: { requestAdapter?: () => Promise<unknown> };
+  };
+  if (!browserWithGpu.gpu?.requestAdapter) return false;
+  try {
+    return Boolean(await browserWithGpu.gpu.requestAdapter());
+  } catch {
+    return false;
+  }
+}
+
 export async function prepareNaturalSpanishVoice(): Promise<string> {
   if (typeof window === "undefined" || typeof WebAssembly === "undefined") {
     throw new Error("مرورگر این دستگاه از موتور گفتار عصبی پشتیبانی نمی‌کند.");
   }
-  if (!("AudioContext" in window)) {
+  if (!( "AudioContext" in window)) {
     throw new Error("پخش صدای طبیعی در این مرورگر پشتیبانی نمی‌شود.");
   }
+
+  const selectedEngine = getNaturalSpanishVoiceEngine();
 
   // Unlock WebAudio during the user's button interaction. This is especially
   // important in Safari on iPad, which may block playback without a gesture.
   const audioContext = getAudioContext();
   await audioContext.resume();
 
+  if (neuralEngineModel && neuralEngineModel !== selectedEngine) {
+    let previousEngine = neuralEngine;
+    if (!previousEngine && neuralEnginePromise) {
+      previousEngine = await neuralEnginePromise.catch(() => null);
+    }
+    try {
+      previousEngine?.cancel();
+      previousEngine?.close();
+    } catch {
+      // Ignore a runtime that has already been released.
+    }
+    neuralEngine = null;
+    neuralEnginePromise = null;
+    neuralEngineModel = null;
+  }
+
+  let initializationStage = "بارگذاری کتابخانهٔ گفتار";
   if (!neuralEnginePromise && !neuralEngine) {
+    neuralEngineModel = selectedEngine;
     neuralEnginePromise = (async () => {
       const { FilesetResolver, TextToSpeech } =
         await import("@mediapipe/tasks-audio");
-      const wasmFiles = await FilesetResolver.forAudioTasks(MEDIAPIPE_WASM_URL);
+      initializationStage = "دریافت فایل‌های WASM";
+      const wasmFiles = needsWasmCompatibilityBuild()
+        ? {
+            // The no-SIMD assets are published in Google's MediaPipe asset
+            // bucket; the npm/jsDelivr package path does not serve this file.
+            wasmLoaderPath:
+              "https://storage.googleapis.com/mediapipe-assets/wasm/tasks/web/audio/wasm/audio_wasm_nosimd_internal.js",
+            wasmBinaryPath:
+              "https://storage.googleapis.com/mediapipe-assets/wasm/tasks/web/audio/wasm/audio_wasm_nosimd_internal.wasm",
+          }
+        : await FilesetResolver.forAudioTasks(MEDIAPIPE_WASM_URL);
+
+      initializationStage = selectedEngine === "kokoro"
+        ? "دریافت مدل Kokoro (حدود ۲۹۵ مگابایت)"
+        : "دریافت مدل PocketTTS (حدود ۱۲۱ مگابایت)";
+      if (selectedEngine === "kokoro") {
+        // iPadOS Safari may expose WebGPU without a compatible LiteRT GPU delegate.
+        // Use the CPU model on Apple mobile browsers; keep GPU for supported desktop browsers.
+        const useGpu = !needsWasmCompatibilityBuild() && await supportsWebGpu();
+        const modelAssetPath = useGpu ? KOKORO_GPU_MODEL_URL : KOKORO_CPU_MODEL_URL;
+        const baseOptions = useGpu
+          ? { modelAssetPath, delegate: "GPU" as const }
+          : { modelAssetPath, delegate: "CPU" as const };
+
+        return TextToSpeech.createFromOptions(wasmFiles, {
+          baseOptions,
+          defaultVoiceId: "ef_dora",
+        });
+      }
+
       return TextToSpeech.createFromOptions(wasmFiles, {
         baseOptions: {
           modelAssetPath: POCKET_TTS_MODEL_URL,
@@ -118,13 +278,20 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
     } catch {
       // The current page can still use the loaded model for this session.
     }
-    return "Lola · PocketTTS · es-ES";
+    return selectedEngine === "kokoro"
+      ? "Kokoro · ef_dora / em_alex · español"
+      : "Lola · PocketTTS · es-ES";
   } catch (error) {
     neuralEnginePromise = null;
+    neuralEngineModel = null;
+    const detail = describeVoiceInitializationError(error);
+    console.error("Natural Spanish voice initialization failed", {
+      engine: selectedEngine,
+      stage: initializationStage,
+      error,
+    });
     throw new Error(
-      error instanceof Error
-        ? `بارگیری صدای طبیعی ناموفق بود: ${error.message}`
-        : "بارگیری صدای طبیعی ناموفق بود.",
+      `بارگیری صدای طبیعی ناموفق بود؛ مرحله: ${initializationStage}. جزئیات: ${detail || "خطای نامشخص"}`,
     );
   }
 }
@@ -133,6 +300,8 @@ async function playNeuralSpanish(
   text: string,
   rate: number,
   generation: number,
+  engine: NaturalSpanishVoiceEngine,
+  gender: VoiceGender,
 ): Promise<void> {
   if (!neuralEngine) throw new Error("موتور صدای طبیعی هنوز آماده نیست.");
 
@@ -144,7 +313,10 @@ async function playNeuralSpanish(
   }
 
   try {
-    const result = await neuralEngine.synthesize(text, { voiceId: "lola" });
+    const voiceId = engine === "kokoro"
+      ? (gender === "female" ? "ef_dora" : "em_alex")
+      : "lola";
+    const result = await neuralEngine.synthesize(text, { voiceId });
     if (generation !== playbackGeneration) return;
 
     // Respect a pause pressed while the model was still synthesizing audio.
@@ -203,27 +375,32 @@ export async function speakLocalSpanish(
   if (!clean) return null;
   await stopLocalSpanish();
   const generation = playbackGeneration;
+  const selectedEngine = getNaturalSpanishVoiceEngine();
 
-  // Lola is the documented Spanish (Spain) voice in this offline model.
-  // Male dialogue lines continue using the selected es-ES device voice.
-  if (isNaturalSpanishVoiceEnabled() && gender === "female") {
+  // Kokoro has both female and male Spanish voices. PocketTTS only exposes Lola,
+  // so its male lines deliberately continue using the selected device voice.
+  if (
+    isNaturalSpanishVoiceEnabled()
+    && (selectedEngine === "kokoro" || gender === "female")
+  ) {
     neuralSpeakInProgress = true;
     neuralPauseRequested = false;
     try {
       await prepareNaturalSpanishVoice();
       if (generation !== playbackGeneration) return null;
-      await playNeuralSpanish(clean, rate, generation);
+      await playNeuralSpanish(clean, rate, generation, selectedEngine, gender);
       if (generation !== playbackGeneration) return null;
-      return "Lola · PocketTTS · es-ES";
+      return selectedEngine === "kokoro"
+        ? (gender === "female" ? "Kokoro · ef_dora · español" : "Kokoro · em_alex · español")
+        : "Lola · PocketTTS · es-ES";
     } catch (error) {
       // Stop/cancel must not unexpectedly fall back and start speaking again.
       if (generation !== playbackGeneration) return null;
-      // Do not silently claim Lola is playing when device speech took over.
-      console.error("PocketTTS playback failed:", error);
+      console.error("Offline Spanish TTS playback failed:", error);
       throw new Error(
         error instanceof Error
-          ? `صدای طبیعی Lola پخش نشد: ${error.message}`
-          : "صدای طبیعی Lola پخش نشد. در تنظیمات می‌توانی به صدای دستگاه برگردی.",
+          ? "صدای طبیعی پخش نشد: " + error.message
+          : "صدای طبیعی پخش نشد. در تنظیمات می‌توانی به صدای دستگاه برگردی.",
       );
     } finally {
       if (generation === playbackGeneration) {
