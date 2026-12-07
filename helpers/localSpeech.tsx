@@ -182,11 +182,13 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
     neuralEngineModel = null;
   }
 
+  let initializationStage = "بارگذاری کتابخانهٔ گفتار";
   if (!neuralEnginePromise && !neuralEngine) {
     neuralEngineModel = selectedEngine;
     neuralEnginePromise = (async () => {
       const { FilesetResolver, TextToSpeech } =
         await import("@mediapipe/tasks-audio");
+      initializationStage = "دریافت فایل‌های WASM";
       const wasmFiles = needsWasmCompatibilityBuild()
         ? {
             wasmLoaderPath: `${MEDIAPIPE_WASM_URL}/audio_wasm_nosimd_internal.js`,
@@ -194,6 +196,9 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
           }
         : await FilesetResolver.forAudioTasks(MEDIAPIPE_WASM_URL);
 
+      initializationStage = selectedEngine === "kokoro"
+        ? "دریافت مدل Kokoro (حدود ۲۹۵ مگابایت)"
+        : "دریافت مدل PocketTTS (حدود ۱۲۱ مگابایت)";
       if (selectedEngine === "kokoro") {
         const useGpu = await supportsWebGpu();
         const modelAssetPath = useGpu ? KOKORO_GPU_MODEL_URL : KOKORO_CPU_MODEL_URL;
@@ -231,10 +236,21 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
   } catch (error) {
     neuralEnginePromise = null;
     neuralEngineModel = null;
+    const detail = error instanceof Error
+      ? error.message
+      : typeof error === "string"
+        ? error
+        : (() => {
+            try { return JSON.stringify(error); }
+            catch { return String(error); }
+          })();
+    console.error("Natural Spanish voice initialization failed", {
+      engine: selectedEngine,
+      stage: initializationStage,
+      error,
+    });
     throw new Error(
-      error instanceof Error
-        ? "بارگیری صدای طبیعی ناموفق بود: " + error.message
-        : "بارگیری صدای طبیعی ناموفق بود.",
+      `بارگیری صدای طبیعی ناموفق بود؛ مرحله: ${initializationStage}. جزئیات: ${detail || "خطای نامشخص"}`,
     );
   }
 }
