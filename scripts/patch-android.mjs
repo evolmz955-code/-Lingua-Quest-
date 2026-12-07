@@ -60,6 +60,18 @@ if (fs.existsSync(javaMain)) {
   throw new Error("Could not find generated MainActivity.java or MainActivity.kt.");
 }
 
+// A successful Gradle build alone does not prove that Capacitor can call the
+// native bridge. Fail the build if the generated activity did not register it.
+const patchedMain = fs.existsSync(javaMain)
+  ? fs.readFileSync(javaMain, "utf8")
+  : fs.readFileSync(kotlinMain, "utf8");
+const registrationPresent = fs.existsSync(javaMain)
+  ? patchedMain.includes("PocketTtsPlugin.class")
+  : patchedMain.includes("PocketTtsPlugin::class.java");
+if (!registrationPresent) {
+  throw new Error("PocketTTS plugin registration failed: generated MainActivity was not patched.");
+}
+
 const manifest = path.join(root, "app/src/main/AndroidManifest.xml");
 let xml = fs.readFileSync(manifest, "utf8");
 if (!xml.includes('android.permission.INTERNET')) {
