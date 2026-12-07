@@ -193,35 +193,6 @@ async function supportsWebGpu(): Promise<boolean> {
   }
 }
 
-async function verifyModelAssetAccess(url: string): Promise<void> {
-  const controller = new AbortController();
-  const timeout = window.setTimeout(() => controller.abort(), 20000);
-  try {
-    const response = await fetch(url, {
-      method: "GET",
-      mode: "cors",
-      credentials: "omit",
-      cache: "no-store",
-      headers: { Range: "bytes=0-0" },
-      signal: controller.signal,
-    });
-    const details = `HTTP ${response.status}; type=${response.type}; finalUrl=${response.url}`;
-    if (!response.ok && response.status !== 206) {
-      await response.body?.cancel().catch(() => undefined);
-      throw new Error(`سرور فایل مدل را با موفقیت تحویل نداد (${details}).`);
-    }
-    await response.body?.cancel().catch(() => undefined);
-  } catch (error) {
-    if (error instanceof Error && error.message.startsWith("سرور فایل مدل")) throw error;
-    const reason = error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    throw new Error(
-      `آزمایش دسترسی مرورگر به فایل مدل شکست خورد: ${reason}. این معمولاً به CORS، تغییرمسیر CDN یا اتصال شبکه مربوط است.`,
-    );
-  } finally {
-    window.clearTimeout(timeout);
-  }
-}
-
 export async function prepareNaturalSpanishVoice(): Promise<string> {
   if (typeof window === "undefined" || typeof WebAssembly === "undefined") {
     throw new Error("مرورگر این دستگاه از موتور گفتار عصبی پشتیبانی نمی‌کند.");
@@ -277,7 +248,6 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
       if (selectedEngine === "kokoro") {
         const useGpu = await supportsWebGpu();
         const modelAssetPath = useGpu ? KOKORO_GPU_MODEL_URL : KOKORO_CPU_MODEL_URL;
-        await verifyModelAssetAccess(modelAssetPath);
         const baseOptions = useGpu
           ? { modelAssetPath, delegate: "GPU" as const }
           : { modelAssetPath, delegate: "CPU" as const };
