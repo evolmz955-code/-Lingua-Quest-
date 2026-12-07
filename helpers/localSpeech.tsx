@@ -246,7 +246,9 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
         ? "دریافت مدل Kokoro (حدود ۲۹۵ مگابایت)"
         : "دریافت مدل PocketTTS (حدود ۱۲۱ مگابایت)";
       if (selectedEngine === "kokoro") {
-        const useGpu = await supportsWebGpu();
+        // iPadOS Safari may expose WebGPU without a compatible LiteRT GPU delegate.
+        // Use the CPU model on Apple mobile browsers; keep GPU for supported desktop browsers.
+        const useGpu = !needsWasmCompatibilityBuild() && await supportsWebGpu();
         const modelAssetPath = useGpu ? KOKORO_GPU_MODEL_URL : KOKORO_CPU_MODEL_URL;
         const baseOptions = useGpu
           ? { modelAssetPath, delegate: "GPU" as const }
