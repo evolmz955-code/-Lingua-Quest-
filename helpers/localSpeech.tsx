@@ -18,8 +18,7 @@ let activeAudioSource: AudioBufferSourceNode | null = null;
 let playbackGeneration = 0;
 let neuralSpeakInProgress = false;
 let neuralPauseRequested = false;
-let activeCloudAudio: HTMLAudioElement | null = null;
-let activeCloudAudioUrl: string | null = null;
+let cloudAudioBufferCache = new Map<string, { buffer: AudioBuffer; voiceName: string }>();
 let cloudSpeakInProgress = false;
 let cloudPauseRequested = false;
 
@@ -222,51 +221,74 @@ async function playCloudSpanish(
   gender: VoiceGender,
   generation: number,
 ): Promise<string | null> {
-  const response = await fetch("/_api/speech/synthesize", {
-    method: "POST",
-    credentials: "include",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ text, rate, gender }),
-  });
-
-  const payload = await response.json().catch(() => ({})) as {
-    audioContent?: string;
-    contentType?: string;
-    voiceName?: string;
-    error?: string;
-  };
-  if (!response.ok) {
-    throw new Error(payload.error || "صدای آنلاین در دسترس نیست؛ تنظیمات سرور را بررسی کن.");
-  }
+  const context = getAudioContext();
+  // Resume Web Audio before the network request, during the user's tap/click.
+  if (context.state === "suspended") await context.resume();
   if (generation !== playbackGeneration) return null;
-  if (!payload.audioContent) throw new Error("سرویس صدای آنلاین فایل صوتی برنگرداند.");
 
-  const binary = atob(payload.audioContent);
-  const bytes = new Uint8Array(binary.length);
-  for (let index = 0; index < binary.length; index += 1) {
-    bytes[index] = binary.charCodeAt(index);
+  const cacheKey = JSON.stringify([gender, text]);
+  let cached = cloudAudioBufferCache.get(cacheKey);
+
+  if (!cached) {
+    const response = await fetch("/_api/speech/synthesize", {
+      method: "POST",
+      credentials: "include",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ text, rate, gender }),
+    });
+
+    const payload = await response.json().catch(() => ({})) as {
+      audioContent?: string;
+      contentType?: string;
+      voiceName?: string;
+      error?: string;
+    };
+    if (!response.ok) {
+      throw new Error(payload.error || "صدای آنلاین در دسترس نیست؛ تنظیمات سرور را بررسی کن.");
+    }
+    if (!payload.audioContent) throw new Error("سرویس صدای آنلاین فایل صوتی برنگرداند.");
+
+    const binary = atob(payload.audioContent);
+    const bytes = new Uint8Array(binary.length);
+    for (let index = 0; index < binary.length; index += 1) {
+      bytes[index] = binary.charCodeAt(index);
+    }
+
+    const audioBuffer = await context.decodeAudioData(bytes.buffer.slice(0));
+    if (generation !== playbackGeneration) return null;
+
+    cached = {
+      buffer: audioBuffer,
+      voiceName: payload.voiceName || "Google Cloud Chirp 3 HD · es-ES",
+    };
+    cloudAudioBufferCache.set(cacheKey, cached);
+    // Keep a small in-memory cache for repeated words and sentences during this visit.
+    if (cloudAudioBufferCache.size > 30) {
+      const oldest = cloudAudioBufferCache.keys().next().value;
+      if (oldest) cloudAudioBufferCache.delete(oldest);
+    }
   }
 
-  const objectUrl = URL.createObjectURL(
-    new Blob([bytes], { type: payload.contentType || "audio/mpeg" }),
-  );
-  const audio = new Audio(objectUrl);
-  audio.preload = "auto";
-  activeCloudAudio = audio;
-  activeCloudAudioUrl = objectUrl;
+  if (generation !== playbackGeneration) return null;
+  if (cloudPauseRequested && context.state === "running") {
+    await context.suspend();
+  } else if (!cloudPauseRequested && context.state === "suspended") {
+    await context.resume();
+  }
+
+  const source = context.createBufferSource();
+  source.buffer = cached.buffer;
+  source.playbackRate.value = Math.max(0.65, Math.min(1.15, rate));
+  source.connect(context.destination);
+  activeAudioSource = source;
 
   await new Promise<void>((resolve, reject) => {
     let settled = false;
     const cleanup = () => {
       if (settled) return;
       settled = true;
-      audio.onended = null;
-      audio.onerror = null;
-      if (activeCloudAudio === audio) activeCloudAudio = null;
-      if (activeCloudAudioUrl === objectUrl) {
-        URL.revokeObjectURL(objectUrl);
-        activeCloudAudioUrl = null;
-      }
+      source.onended = null;
+      if (activeAudioSource === source) activeAudioSource = null;
       if (finishPlayback === finishCallback) finishPlayback = null;
     };
     const finish = (error?: Error) => {
@@ -277,17 +299,15 @@ async function playCloudSpanish(
     };
     const finishCallback = () => finish();
     finishPlayback = finishCallback;
-    audio.onended = () => finish();
-    audio.onerror = () => finish(new Error("پخش فایل صوتی آنلاین ناموفق بود."));
-
-    const starting = audio.play();
-    if (cloudPauseRequested) audio.pause();
-    void starting.catch(error => {
-      finish(error instanceof Error ? error : new Error("مرورگر اجازهٔ پخش صدای آنلاین را نداد."));
-    });
+    source.onended = () => finish();
+    try {
+      source.start();
+    } catch {
+      finish(new Error("پخش فایل صوتی آنلاین شروع نشد."));
+    }
   });
 
-  return payload.voiceName || "Google Cloud Chirp 3 HD · es-ES";
+  return cached.voiceName;
 }
 
 export async function speakLocalSpanish(
@@ -405,16 +425,6 @@ export async function stopLocalSpanish(): Promise<void> {
   activeUtterance = null;
   cloudSpeakInProgress = false;
   cloudPauseRequested = false;
-  const cloudAudio = activeCloudAudio;
-  activeCloudAudio = null;
-  if (cloudAudio) {
-    cloudAudio.pause();
-    cloudAudio.currentTime = 0;
-  }
-  if (activeCloudAudioUrl) {
-    URL.revokeObjectURL(activeCloudAudioUrl);
-    activeCloudAudioUrl = null;
-  }
   if (typeof window !== "undefined" && window.speechSynthesis) {
     window.speechSynthesis.cancel();
   }
@@ -443,7 +453,9 @@ export async function stopLocalSpanish(): Promise<void> {
 export function pauseLocalSpanish(): void {
   if (cloudSpeakInProgress) {
     cloudPauseRequested = true;
-    activeCloudAudio?.pause();
+    if (activeAudioContext?.state === "running") {
+      void activeAudioContext.suspend();
+    }
     return;
   }
   if (neuralSpeakInProgress) {
@@ -469,8 +481,8 @@ export function pauseLocalSpanish(): void {
 export function resumeLocalSpanish(): void {
   if (cloudSpeakInProgress) {
     cloudPauseRequested = false;
-    if (activeCloudAudio?.paused) {
-      void activeCloudAudio.play().catch(() => undefined);
+    if (activeAudioContext?.state === "suspended") {
+      void activeAudioContext.resume();
     }
     return;
   }
@@ -492,7 +504,6 @@ export function resumeLocalSpanish(): void {
 
 export function isLocalSpanishPaused(): boolean {
   return (cloudSpeakInProgress && cloudPauseRequested)
-    || (activeCloudAudio !== null && activeCloudAudio.paused)
     || (neuralSpeakInProgress && neuralPauseRequested)
     || (activeAudioSource !== null && activeAudioContext?.state === "suspended")
     || (typeof window !== "undefined" && !!window.speechSynthesis?.paused);
