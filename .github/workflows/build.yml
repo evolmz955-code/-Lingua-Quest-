@@ -47,6 +47,8 @@ jobs:
         run: npm run typecheck
       - name: TypeScript check (backend)
         run: npm run typecheck:server
+      - name: Test learning prompt logic
+        run: npm run test:logic
       - name: Build frontend
         run: npm run build
       - name: Apply database migrations to CI PostgreSQL

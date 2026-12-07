@@ -12,7 +12,8 @@
     "dev:api": "tsx watch server/index.ts",
     "start": "tsx server/index.ts",
     "typecheck:server": "tsc --noEmit -p tsconfig.server.json",
-    "db:migrate": "tsx server/migrate.ts"
+    "db:migrate": "tsx server/migrate.ts",
+    "test:logic": "tsx scripts/test-cloze.ts"
   },
   "dependencies": {
     "@tanstack/react-query": "^5.76.1",
