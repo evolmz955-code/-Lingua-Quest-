@@ -226,7 +226,7 @@ async function playCloudSpanish(
   if (context.state === "suspended") await context.resume();
   if (generation !== playbackGeneration) return null;
 
-  const cacheKey = JSON.stringify([gender, text]);
+  const cacheKey = JSON.stringify([gender, text, rate]);
   let cached = cloudAudioBufferCache.get(cacheKey);
 
   if (!cached) {
@@ -278,7 +278,8 @@ async function playCloudSpanish(
 
   const source = context.createBufferSource();
   source.buffer = cached.buffer;
-  source.playbackRate.value = Math.max(0.65, Math.min(1.15, rate));
+  // Cloud TTS already applies speakingRate on the server; do not scale it twice.
+  source.playbackRate.value = 1;
   source.connect(context.destination);
   activeAudioSource = source;
 
