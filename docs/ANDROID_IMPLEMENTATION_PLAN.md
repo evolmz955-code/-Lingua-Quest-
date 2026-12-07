@@ -15,7 +15,8 @@ Use the existing Spanish-only PocketTTS bundle first:
 - Locale: `es-ES`
 - Default voice: `lola`
 - Approximate model download: 121 MB
-- Runtime: Android MediaPipe Tasks Audio Text-to-Speech
+- Runtime: Android MediaPipe Tasks Audio Text-to-Speech (`com.google.mediapipe:tasks-audio:1.3.0`)
+- The model bundle is published under CC-BY-4.0; include the required Kyutai / LiteRT Community attribution in app credits and distribution notes.
 - Model is downloaded after the user opts in; do not bundle the model in the APK.
 - Speech synthesis must run on-device after download. No per-play TTS service is required.
 
@@ -27,7 +28,7 @@ The Spanish bundle currently documents Lola as its Spanish voice. Do not promise
 
 - Wrap the existing Vite app using Capacitor rather than rebuilding the app as a separate, reduced interface.
 - Keep the existing frontend routes, authentication screens, learning sections, settings, and chat UI.
-- Add a native Capacitor bridge for PocketTTS model download, status, initialization, speech, cancellation, and cleanup.
+- Add a native Capacitor bridge for PocketTTS model download, status, initialization, speech, pause/resume, cancellation, and cleanup. The bridge uses the CPU delegate for PocketTTS and runs inference on a background executor.
 - Store the downloaded model in app-private storage. Show download progress, allow retry/cancel, and check available storage before download.
 - Synthesize and play audio away from the UI thread; stop audio cleanly when another utterance starts or the user navigates away.
 - Do not silently fall back after a neural-voice failure. Explain the failure and let the learner explicitly switch to the device voice.
