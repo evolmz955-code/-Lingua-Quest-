@@ -2,7 +2,28 @@ import { Capacitor, registerPlugin } from "@capacitor/core";
 
 type VoiceGender = "female" | "male";
 
+export interface NaturalVoiceDownloadProgress {
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+}
+
+let naturalVoiceProgressHandler: ((progress: NaturalVoiceDownloadProgress) => void) | null = null;
+
+export function onNaturalVoiceDownloadProgress(
+  handler: (progress: NaturalVoiceDownloadProgress) => void,
+): () => void {
+  naturalVoiceProgressHandler = handler;
+  return () => {
+    if (naturalVoiceProgressHandler === handler) naturalVoiceProgressHandler = null;
+  };
+}
+
 interface NativePocketTTS {
+  addListener(
+    eventName: "downloadProgress",
+    listener: (progress: NaturalVoiceDownloadProgress) => void,
+  ): Promise<{ remove(): Promise<void> }>;
   getStatus(): Promise<{ downloaded: boolean; ready: boolean; sizeBytes: number }>;
   downloadModel(): Promise<{ downloaded: boolean; sizeBytes: number }>;
   initialize(): Promise<{ ready: boolean; voiceId: string; locale: string }>;
@@ -101,11 +122,18 @@ export function disableNaturalSpanishVoice(): void {
 
 export async function prepareNaturalSpanishVoice(): Promise<string> {
   if (Capacitor.isNativePlatform()) {
-    const status = await NativePocketTTS.getStatus();
-    if (!status.downloaded) await NativePocketTTS.downloadModel();
-    const refreshed = await NativePocketTTS.getStatus();
-    if (!refreshed.ready) await NativePocketTTS.initialize();
-    nativeEngineReady = true;
+    const progressListener = await NativePocketTTS.addListener("downloadProgress", progress => {
+      naturalVoiceProgressHandler?.(progress);
+    });
+    try {
+      const status = await NativePocketTTS.getStatus();
+      if (!status.downloaded) await NativePocketTTS.downloadModel();
+      const refreshed = await NativePocketTTS.getStatus();
+      if (!refreshed.ready) await NativePocketTTS.initialize();
+      nativeEngineReady = true;
+    } finally {
+      await progressListener.remove();
+    }
     try {
       window.localStorage.setItem(NATURAL_VOICE_ENABLED_KEY, "true");
     } catch {
