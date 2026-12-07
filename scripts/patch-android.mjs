@@ -21,6 +21,13 @@ gradle = gradle.replace(/minSdkVersion\s+\d+/, "minSdkVersion 26");
 gradle = gradle.replace(/minSdk\s*=\s*\d+/, "minSdk = 26");
 fs.writeFileSync(gradleFile, gradle);
 
+const variablesGradle = path.join(root, "variables.gradle");
+if (fs.existsSync(variablesGradle)) {
+  let variables = fs.readFileSync(variablesGradle, "utf8");
+  variables = variables.replace(/minSdkVersion\\s*=\\s*\\d+/, "minSdkVersion = 26");
+  fs.writeFileSync(variablesGradle, variables);
+}
+
 const javaMain = path.join(root, "app/src/main/java/com/linguaquest/app/MainActivity.java");
 const kotlinMain = path.join(root, "app/src/main/java/com/linguaquest/app/MainActivity.kt");
 if (fs.existsSync(javaMain)) {
