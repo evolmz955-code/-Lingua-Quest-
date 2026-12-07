@@ -5,6 +5,7 @@ import { GlobalContextProviders } from "./components/_globalContextProviders";
 import HomePage from "./pages/_index";
 import LoginPage from "./pages/login";
 import "./base.css";
+import { installApiFetchRouting } from "./helpers/apiBase";
 
 function App() {
   return (
@@ -19,6 +20,8 @@ function App() {
     </BrowserRouter>
   );
 }
+
+installApiFetchRouting();
 
 const root = document.getElementById("root");
 if (!root) throw new Error("Root element #root was not found");

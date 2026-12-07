@@ -22,6 +22,7 @@ function updateCookie(response) {
 async function api(path, { method = "GET", body } = {}) {
   const headers = {};
   if (sessionCookie) headers.cookie = sessionCookie;
+  headers.origin = "https://localhost";
   if (body !== undefined) headers["Content-Type"] = "application/json";
 
   const response = await fetch(new URL(path, baseUrl), {
@@ -43,6 +44,19 @@ async function api(path, { method = "GET", body } = {}) {
 
   return { response, data };
 }
+
+const preflight = await fetch(new URL("/_api/auth/session", baseUrl), {
+  method: "OPTIONS",
+  headers: {
+    Origin: "https://localhost",
+    "Access-Control-Request-Method": "POST",
+    "Access-Control-Request-Headers": "content-type",
+  },
+});
+assert.equal(preflight.status, 204, "Native app CORS preflight should succeed.");
+assert.equal(preflight.headers.get("access-control-allow-origin"), "https://localhost");
+assert.equal(preflight.headers.get("access-control-allow-credentials"), "true");
+console.log("✓ Capacitor origin CORS and credentialed preflight");
 
 const health = await fetch(new URL("/healthz", baseUrl), { cache: "no-store" });
 assert.equal(health.status, 200, "Health endpoint should confirm database connectivity.");

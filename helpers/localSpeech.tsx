@@ -1,4 +1,43 @@
+import { Capacitor, registerPlugin } from "@capacitor/core";
+
 type VoiceGender = "female" | "male";
+
+export interface NaturalVoiceDownloadProgress {
+  downloadedBytes: number;
+  totalBytes: number;
+  percent: number;
+}
+
+let naturalVoiceProgressHandler: ((progress: NaturalVoiceDownloadProgress) => void) | null = null;
+
+export function onNaturalVoiceDownloadProgress(
+  handler: (progress: NaturalVoiceDownloadProgress) => void,
+): () => void {
+  naturalVoiceProgressHandler = handler;
+  return () => {
+    if (naturalVoiceProgressHandler === handler) naturalVoiceProgressHandler = null;
+  };
+}
+
+interface NativePocketTTS {
+  addListener(
+    eventName: "downloadProgress",
+    listener: (progress: NaturalVoiceDownloadProgress) => void,
+  ): Promise<{ remove(): Promise<void> }>;
+  getStatus(): Promise<{ downloaded: boolean; ready: boolean; sizeBytes: number }>;
+  downloadModel(): Promise<{ downloaded: boolean; sizeBytes: number }>;
+  cancelDownload(): Promise<void>;
+  initialize(): Promise<{ ready: boolean; voiceId: string; locale: string }>;
+  speak(options: { text: string; rate: number; voiceId: string }): Promise<void>;
+  stop(): Promise<void>;
+  pause(): Promise<void>;
+  resume(): Promise<void>;
+  release(): Promise<void>;
+}
+
+const NativePocketTTS = registerPlugin<NativePocketTTS>("PocketTTS");
+let nativeEngineReady = false;
+let nativePauseRequested = false;
 
 type NeuralSpeechEngine = import("@mediapipe/tasks-audio").TextToSpeech;
 
@@ -71,7 +110,13 @@ export function isNaturalSpanishVoiceEnabled(): boolean {
 }
 
 export function isNaturalSpanishVoiceReady(): boolean {
-  return neuralEngine !== null;
+  return nativeEngineReady || neuralEngine !== null;
+}
+
+export async function cancelNaturalSpanishVoiceDownload(): Promise<void> {
+  if (Capacitor.isNativePlatform()) {
+    await NativePocketTTS.cancelDownload().catch(() => undefined);
+  }
 }
 
 export function disableNaturalSpanishVoice(): void {
@@ -83,6 +128,27 @@ export function disableNaturalSpanishVoice(): void {
 }
 
 export async function prepareNaturalSpanishVoice(): Promise<string> {
+  if (Capacitor.isNativePlatform()) {
+    const progressListener = await NativePocketTTS.addListener("downloadProgress", progress => {
+      naturalVoiceProgressHandler?.(progress);
+    });
+    try {
+      const status = await NativePocketTTS.getStatus();
+      if (!status.downloaded) await NativePocketTTS.downloadModel();
+      const refreshed = await NativePocketTTS.getStatus();
+      if (!refreshed.ready) await NativePocketTTS.initialize();
+      nativeEngineReady = true;
+    } finally {
+      await progressListener.remove();
+    }
+    try {
+      window.localStorage.setItem(NATURAL_VOICE_ENABLED_KEY, "true");
+    } catch {
+      // The native engine remains available for this session.
+    }
+    return "Lola · PocketTTS · es-ES";
+  }
+
   if (typeof window === "undefined" || typeof WebAssembly === "undefined") {
     throw new Error("مرورگر این دستگاه از موتور گفتار عصبی پشتیبانی نمی‌کند.");
   }
@@ -206,6 +272,15 @@ export async function speakLocalSpanish(
 
   // Lola is the documented Spanish (Spain) voice in this offline model.
   // Male dialogue lines continue using the selected es-ES device voice.
+  if (isNaturalSpanishVoiceEnabled() && gender === "female" && Capacitor.isNativePlatform()) {
+    nativePauseRequested = false;
+    await prepareNaturalSpanishVoice();
+    if (generation !== playbackGeneration) return null;
+    await NativePocketTTS.speak({ text: clean, rate, voiceId: "lola" });
+    if (generation !== playbackGeneration) return null;
+    return "Lola · PocketTTS · es-ES";
+  }
+
   if (isNaturalSpanishVoiceEnabled() && gender === "female") {
     neuralSpeakInProgress = true;
     neuralPauseRequested = false;
@@ -279,6 +354,10 @@ export async function speakLocalSpanish(
 
 export async function stopLocalSpanish(): Promise<void> {
   playbackGeneration += 1;
+  nativePauseRequested = false;
+  if (Capacitor.isNativePlatform()) {
+    await NativePocketTTS.stop().catch(() => undefined);
+  }
   neuralSpeakInProgress = false;
   neuralPauseRequested = false;
   const finish = finishPlayback;
@@ -310,6 +389,11 @@ export async function stopLocalSpanish(): Promise<void> {
 }
 
 export function pauseLocalSpanish(): void {
+  if (Capacitor.isNativePlatform() && nativeEngineReady) {
+    nativePauseRequested = true;
+    void NativePocketTTS.pause();
+    return;
+  }
   if (neuralSpeakInProgress) {
     neuralPauseRequested = true;
     if (activeAudioContext?.state === "running") {
@@ -331,6 +415,11 @@ export function pauseLocalSpanish(): void {
 }
 
 export function resumeLocalSpanish(): void {
+  if (Capacitor.isNativePlatform() && nativeEngineReady) {
+    nativePauseRequested = false;
+    void NativePocketTTS.resume();
+    return;
+  }
   if (neuralSpeakInProgress) {
     neuralPauseRequested = false;
     if (activeAudioContext?.state === "suspended") {
@@ -348,7 +437,8 @@ export function resumeLocalSpanish(): void {
 }
 
 export function isLocalSpanishPaused(): boolean {
-  return (neuralSpeakInProgress && neuralPauseRequested)
+  return (Capacitor.isNativePlatform() && nativePauseRequested)
+    || (neuralSpeakInProgress && neuralPauseRequested)
     || (activeAudioSource !== null && activeAudioContext?.state === "suspended")
     || (typeof window !== "undefined" && !!window.speechSynthesis?.paused);
 }
