@@ -39,7 +39,7 @@ if (fs.existsSync(javaMain)) {
     );
     main = main.replace(
       /public class MainActivity extends BridgeActivity\s*\{/,
-      "public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(PocketTtsPlugin.class);\n        super.onCreate(savedInstanceState);\n    }"
+      "public class MainActivity extends BridgeActivity {\n    @Override\n    public void onCreate(android.os.Bundle savedInstanceState) {\n        registerPlugin(PocketTtsPlugin.class);\n        super.onCreate(savedInstanceState);\n        if (getBridge() != null && getBridge().getWebView() != null) {\n            android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(getBridge().getWebView(), true);\n        }\n    }"
     );
   }
   fs.writeFileSync(javaMain, main);
@@ -52,7 +52,7 @@ if (fs.existsSync(javaMain)) {
     );
     main = main.replace(
       /class MainActivity\s*:\s*BridgeActivity\(\)\s*\{/,
-      "class MainActivity : BridgeActivity() {\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\n        registerPlugin(PocketTtsPlugin::class.java)\n        super.onCreate(savedInstanceState)\n    }"
+      "class MainActivity : BridgeActivity() {\n    override fun onCreate(savedInstanceState: android.os.Bundle?) {\n        registerPlugin(PocketTtsPlugin::class.java)\n        super.onCreate(savedInstanceState)\n        getBridge()?.webView?.let { android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(it, true) }\n    }"
     );
   }
   fs.writeFileSync(kotlinMain, main);
