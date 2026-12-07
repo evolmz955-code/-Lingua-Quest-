@@ -34,10 +34,12 @@ The model is licensed CC BY 4.0 and requires attribution to Kyutai. See [THIRD_P
 
 ### Optional online neural voices
 
+Create a Google Cloud service account with access to Cloud Text-to-Speech, then store its complete JSON key securely as `GOOGLE_TTS_SERVICE_ACCOUNT_JSON` in the hosting provider's environment settings. The server signs a short-lived JWT and exchanges it for an OAuth access token; it does not put credentials in the client or in a URL. Google recommends Application Default Credentials or service-account authentication for Cloud TTS production workloads: https://docs.cloud.google.com/text-to-speech/docs/authentication.
+
 The audio settings also support **Google Cloud Text-to-Speech Chirp 3: HD** for both speakers in natural Spain Spanish:
 - Female: `es-ES-Chirp3-HD-Vindemiatrix`
 - Male: `es-ES-Chirp3-HD-Charon`
-- Set `GOOGLE_TTS_API_KEY` on the server to enable it. The key is never sent to the browser. The option remains unavailable until the server confirms the key is configured.
+- Set `GOOGLE_TTS_SERVICE_ACCOUNT_JSON` on the server to the complete service-account JSON. The app exchanges it for a short-lived OAuth access token; the private key never reaches the browser. The option remains unavailable until the server confirms the key is configured.
 - Online synthesis sends the text to Google Cloud; it requires internet access and explicit activation in the app. It takes priority over PocketTTS while enabled.
 - Google currently lists a 1-million-character monthly free usage allowance for Chirp 3 HD, then US$30 per million characters. Billing must be enabled and usage beyond the allowance can be charged automatically. Check Google's pricing page before enabling: https://cloud.google.com/text-to-speech/pricing.
 

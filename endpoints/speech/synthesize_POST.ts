@@ -1,7 +1,76 @@
 import { z } from "zod";
+import { importPKCS8, SignJWT } from "jose";
 import { getServerUserSession } from "../../helpers/getServerUserSession";
 import { NotAuthenticatedError } from "../../helpers/getSetServerSession";
 import { schema } from "./synthesize_POST.schema";
+
+type GoogleServiceAccount = {
+  client_email: string;
+  private_key: string;
+  private_key_id?: string;
+  token_uri?: string;
+};
+
+let cachedAccessToken = "";
+let cachedAccessTokenExpiresAt = 0;
+
+async function getGoogleCloudAccessToken(): Promise<string> {
+  const rawCredentials = process.env.GOOGLE_TTS_SERVICE_ACCOUNT_JSON;
+  if (!rawCredentials) throw new Error("Google Cloud Text-to-Speech service account is not configured.");
+
+  let credentials: GoogleServiceAccount;
+  try {
+    credentials = JSON.parse(rawCredentials) as GoogleServiceAccount;
+  } catch {
+    throw new Error("Google Cloud Text-to-Speech service account JSON is invalid.");
+  }
+
+  if (!credentials.client_email || !credentials.private_key) {
+    throw new Error("Google Cloud Text-to-Speech service account is missing required fields.");
+  }
+
+  const now = Math.floor(Date.now() / 1000);
+  if (cachedAccessToken && cachedAccessTokenExpiresAt > now + 60) {
+    return cachedAccessToken;
+  }
+
+  const tokenUri = credentials.token_uri || "https://oauth2.googleapis.com/token";
+  const privateKey = await importPKCS8(credentials.private_key, "RS256");
+  let assertion = new SignJWT({
+    scope: "https://www.googleapis.com/auth/cloud-platform",
+  })
+    .setProtectedHeader({
+      alg: "RS256",
+      typ: "JWT",
+      ...(credentials.private_key_id ? { kid: credentials.private_key_id } : {}),
+    })
+    .setIssuer(credentials.client_email)
+    .setAudience(tokenUri)
+    .setIssuedAt(now)
+    .setExpirationTime(now + 3600);
+
+  const signedAssertion = await assertion.sign(privateKey);
+  const tokenResponse = await fetch(tokenUri, {
+    method: "POST",
+    headers: { "Content-Type": "application/x-www-form-urlencoded" },
+    body: new URLSearchParams({
+      grant_type: "urn:ietf:params:oauth:grant-type:jwt-bearer",
+      assertion: signedAssertion,
+    }),
+  });
+  const tokenData = await tokenResponse.json().catch(() => ({})) as {
+    access_token?: string;
+    expires_in?: number;
+  };
+
+  if (!tokenResponse.ok || !tokenData.access_token) {
+    throw new Error("Google Cloud could not issue a service-account access token.");
+  }
+
+  cachedAccessToken = tokenData.access_token;
+  cachedAccessTokenExpiresAt = now + Math.max(60, tokenData.expires_in || 3600);
+  return cachedAccessToken;
+}
 
 const voiceByGender = {
   female: "es-ES-Chirp3-HD-Vindemiatrix",
@@ -12,19 +81,20 @@ export async function handle(request: Request): Promise<Response> {
   try {
     await getServerUserSession(request);
     const input = schema.parse(await request.json());
-    const apiKey = process.env.GOOGLE_TTS_API_KEY;
-    if (!apiKey) {
+    const serviceAccount = process.env.GOOGLE_TTS_SERVICE_ACCOUNT_JSON;
+    if (!serviceAccount) {
       return Response.json({
-        error: "صدای آنلاین روی سرور فعال نشده است؛ GOOGLE_TTS_API_KEY را در تنظیمات سرور قرار بده.",
+        error: "صدای آنلاین روی سرور فعال نشده است؛ GOOGLE_TTS_SERVICE_ACCOUNT_JSON را در تنظیمات سرور قرار بده.",
       }, { status: 503 });
     }
 
+    const accessToken = await getGoogleCloudAccessToken();
     const voiceName = voiceByGender[input.gender];
     const upstream = await fetch("https://texttospeech.googleapis.com/v1/text:synthesize", {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
-        "X-Goog-Api-Key": apiKey,
+        "Authorization": `Bearer ${accessToken}`,
       },
       body: JSON.stringify({
         input: { text: input.text },
@@ -43,7 +113,7 @@ export async function handle(request: Request): Promise<Response> {
       return Response.json({
         error: upstream.status === 429
           ? "سهمیه یا محدودیت درخواست صدای آنلاین گوگل پر شده است؛ کمی بعد دوباره تلاش کن."
-          : "ساخت صدای طبیعی آنلاین ناموفق بود؛ کلید و دسترسی Google Cloud Text-to-Speech را بررسی کن.",
+          : "ساخت صدای طبیعی آنلاین ناموفق بود؛ حساب سرویس و دسترسی Google Cloud Text-to-Speech را بررسی کن.",
       }, { status: upstream.status === 429 ? 429 : 502 });
     }
 

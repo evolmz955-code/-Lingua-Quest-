@@ -899,7 +899,7 @@ export default function HomePage() {
     <div><Volume2 size={20}/></div>
     <section><strong>صدای آنلاین طبیعی برای هر دو گوینده</strong><span>Google Cloud · Chirp 3 HD · es-ES</span></section>
   </div>
-  <p className={styles.modalNote}>دو صدای عصبی اسپانیای اسپانیا برای گویندهٔ زن و مرد. در این حالت متن برای تولید صدا به Google Cloud فرستاده می‌شود. کلید فقط روی سرور نگه‌داری می‌شود؛ برای فعال‌کردن باید GOOGLE_TTS_API_KEY را در تنظیمات سرور قرار بدهی. Google برای Chirp 3 HD تا ۱ میلیون نویسه در ماه رایگان فهرست کرده و پس از آن ۳۰ دلار برای هر ۱ میلیون نویسه می‌گیرد؛ فعال‌بودن Billing لازم است.</p>
+  <p className={styles.modalNote}>دو صدای عصبی اسپانیای اسپانیا برای گویندهٔ زن و مرد. در این حالت متن برای تولید صدا به Google Cloud فرستاده می‌شود. کلید خصوصی حساب سرویس فقط روی سرور می‌ماند؛ برای فعال‌کردن باید GOOGLE_TTS_SERVICE_ACCOUNT_JSON را در تنظیمات سرور قرار بدهی. Google برای Chirp 3 HD تا ۱ میلیون نویسه در ماه رایگان فهرست کرده و پس از آن ۳۰ دلار برای هر ۱ میلیون نویسه می‌گیرد؛ فعال‌بودن Billing لازم است.</p>
   {cloudVoiceChecking && <p className={styles.modalNote}>در حال بررسی دسترسی سرور به صدای آنلاین...</p>}
   {!cloudVoiceChecking && cloudVoiceAvailable && authState.type === "authenticated" && <div className={styles.audioActions}>
     <Button onClick={toggleCloudSpanishVoice}>{cloudVoiceEnabled ? "خاموش کردن صدای آنلاین طبیعی" : "فعال کردن صدای آنلاین طبیعی"}</Button>
