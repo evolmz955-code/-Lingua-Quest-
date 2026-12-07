@@ -20,17 +20,16 @@ npm run preview
 
 ## Natural Spanish voice
 
-The app includes an **optional on-device neural voice** for Spain Spanish:
+The app offers two optional on-device Spanish TTS engines through MediaPipe Tasks Audio 1.3.0:
 
-- Engine: MediaPipe Tasks Audio 1.3.0.
-- Model: PocketTTS Spanish bundle, Spain Spanish (`es-ES`), documented voice ID `lola`, approximately 121 MB.
-- The model is downloaded only after the learner activates it from Settings.
-- Once available, spoken text is synthesized locally; no per-play TTS API charge is used.
-- Learners can activate the bundled `lola` voice and play a sample before practising. Text-to-speech controls and the female speaker in Dialogue Studio use Lola when enabled; the male speaker continues using a selected device voice. Existing recorded story and vocabulary audio remains available as original WAV assets.
-- If neural TTS fails while enabled, the app reports the failure instead of silently switching voices; the learner can explicitly disable it to use the browser's Speech Synthesis voice.
-- Speech text is processed on-device. MediaPipe's SDK may send performance and usage metrics; see the linked privacy notice in the source documentation.
+- **Kokoro-82M (experimental):** approximately 295 MB. Female voice `ef_dora` and male voice `em_alex`; both are synthesized locally. The model labels Spanish as `es`, not explicitly `es-ES`, so learners should audition the voices before treating the accent as Castilian Spanish. The app uses the GPU bundle when WebGPU is available and the CPU bundle otherwise.
+- **PocketTTS (reference alternative):** approximately 121 MB. Its bundled `lola` voice is labeled Spanish (Spain), `es-ES`; it is used for female speech. Male dialogue lines use the selected Spanish device voice.
 
-The model is licensed CC BY 4.0 and requires attribution to Kyutai. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
+The learner chooses the engine in Settings. Models download only after activation, are not bundled in the repository, and do not incur a per-play TTS API charge. If neural TTS fails, the app reports the error instead of silently switching voices; the learner can explicitly disable it to use the browser's Speech Synthesis voice.
+
+Speech is synthesized on-device. MediaPipe's SDK may send performance and usage metrics; see the linked privacy notice in the source documentation.
+
+Kokoro's LiteRT model bundle is Apache 2.0. PocketTTS is CC BY 4.0 and requires attribution to Kyutai. See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).
 
 ## Migration status
 
