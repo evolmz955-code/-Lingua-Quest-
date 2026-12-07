@@ -84,8 +84,13 @@ export async function selectNaturalSpanishVoiceEngine(
   if (getNaturalSpanishVoiceEngine() === engine) return;
 
   await stopLocalSpanish();
+  let engineToClose = neuralEngine;
+  if (!engineToClose && neuralEnginePromise) {
+    engineToClose = await neuralEnginePromise.catch(() => null);
+  }
   try {
-    neuralEngine?.close();
+    engineToClose?.cancel();
+    engineToClose?.close();
   } catch {
     // The browser may already have released the underlying runtime.
   }
@@ -150,8 +155,13 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
   await audioContext.resume();
 
   if (neuralEngineModel && neuralEngineModel !== selectedEngine) {
+    let previousEngine = neuralEngine;
+    if (!previousEngine && neuralEnginePromise) {
+      previousEngine = await neuralEnginePromise.catch(() => null);
+    }
     try {
-      neuralEngine?.close();
+      previousEngine?.cancel();
+      previousEngine?.close();
     } catch {
       // Ignore a runtime that has already been released.
     }
