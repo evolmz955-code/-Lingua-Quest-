@@ -410,11 +410,15 @@ export default function HomePage() {
       setToast("صدای برنامه خاموش است؛ ابتدا صدا را روشن کن.");
       return;
     }
+    if (naturalVoiceEngine === "pocket" && gender === "male") {
+      setNaturalVoiceError("PocketTTS فقط صدای زنانهٔ Lola را دارد؛ برای نمونهٔ مردانه Kokoro را انتخاب کن.");
+      setToast("PocketTTS فقط صدای زنانه دارد.");
+      return;
+    }
     setNaturalVoiceStatus("loading");
     setNaturalVoiceError("");
     try {
       await prepareNaturalSpanishVoice();
-      if (naturalVoiceEngine === "pocket" && gender === "male") throw new Error("PocketTTS فقط صدای زنانهٔ Lola را دارد؛ برای نمونهٔ مردانه Kokoro را انتخاب کن.");
       await speakLocalSpanish("Hola, ¿qué tal? Hoy vamos a practicar el español de España. ¿Vosotros cenáis a las diez? Tengo que coger el autobús y comprar un ordenador. Gracias por escucharme.", 0.88, gender);
       setNaturalVoiceStatus("ready");
       setToast(gender === "female" ? "نمونهٔ صدای زنانه پخش شد." : "نمونهٔ صدای مردانه پخش شد.");
