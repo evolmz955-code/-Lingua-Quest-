@@ -53,6 +53,9 @@ jobs:
       - name: Sync web application and native plugins
         run: npx cap sync android
 
+      - name: Install native PocketTTS bridge
+        run: node scripts/patch-android.mjs
+
       - name: Build debug APK
         working-directory: android
         run: ./gradlew --no-daemon assembleDebug
