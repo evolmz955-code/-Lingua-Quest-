@@ -38,6 +38,33 @@ const app = express();
 app.disable("x-powered-by");
 app.set("trust proxy", process.env.TRUST_PROXY === "1" ? 1 : false);
 
+const configuredOrigins = (process.env.CORS_ORIGINS ?? "https://localhost,http://localhost,http://localhost:5173,http://127.0.0.1:5173")
+  .split(",")
+  .map(origin => origin.trim())
+  .filter(Boolean);
+const allowedOrigins = new Set(configuredOrigins);
+
+app.use((request, response, next) => {
+  const origin = request.headers.origin;
+  if (origin && allowedOrigins.has(origin)) {
+    response.setHeader("Access-Control-Allow-Origin", origin);
+    response.setHeader("Access-Control-Allow-Credentials", "true");
+    response.setHeader("Vary", "Origin");
+    response.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+    response.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
+    response.setHeader("Access-Control-Max-Age", "86400");
+  }
+  if (request.method === "OPTIONS") {
+    if (origin && !allowedOrigins.has(origin)) {
+      response.status(403).end();
+      return;
+    }
+    response.status(204).end();
+    return;
+  }
+  next();
+});
+
 app.use((_request, response, next) => {
   response.setHeader("X-Content-Type-Options", "nosniff");
   response.setHeader("X-Frame-Options", "DENY");
