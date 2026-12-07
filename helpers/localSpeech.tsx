@@ -38,6 +38,48 @@ let playbackGeneration = 0;
 let neuralSpeakInProgress = false;
 let neuralPauseRequested = false;
 
+function describeVoiceInitializationError(error: unknown): string {
+  if (error instanceof Error) {
+    const cause = (error as Error & { cause?: unknown }).cause;
+    return cause === undefined
+      ? `${error.name}: ${error.message}`
+      : `${error.name}: ${error.message}; علت: ${describeVoiceInitializationError(cause)}`;
+  }
+  if (typeof error === "string") return error;
+  if (typeof Event !== "undefined" && error instanceof Event) {
+    const target = error.target as (EventTarget & {
+      src?: string;
+      currentSrc?: string;
+      status?: number;
+      statusText?: string;
+      error?: unknown;
+      message?: string;
+    }) | null;
+    const details = [
+      `event=${error.type || "unknown"}`,
+      target?.constructor?.name ? `target=${target.constructor.name}` : "",
+      target?.status ? `status=${target.status}` : "",
+      target?.statusText || "",
+      target?.currentSrc || target?.src || "",
+      target?.message || "",
+      target?.error ? describeVoiceInitializationError(target.error) : "",
+    ].filter(Boolean);
+    return details.join("; ") || "مرورگر یک رویداد خطا فرستاد اما جزئیات آن را ارائه نکرد.";
+  }
+  if (error && typeof error === "object") {
+    const value = error as Record<string, unknown>;
+    const parts = ["name", "message", "code", "status", "statusText", "url"]
+      .filter(key => value[key] !== undefined)
+      .map(key => `${key}=${String(value[key])}`);
+    if (parts.length) return parts.join("; ");
+  }
+  try {
+    return String(error);
+  } catch {
+    return "خطای نامشخص";
+  }
+}
+
 function getAudioContext(): AudioContext {
   if (!activeAudioContext || activeAudioContext.state === "closed") {
     activeAudioContext = new AudioContext();
@@ -236,14 +278,7 @@ export async function prepareNaturalSpanishVoice(): Promise<string> {
   } catch (error) {
     neuralEnginePromise = null;
     neuralEngineModel = null;
-    const detail = error instanceof Error
-      ? error.message
-      : typeof error === "string"
-        ? error
-        : (() => {
-            try { return JSON.stringify(error); }
-            catch { return String(error); }
-          })();
+    const detail = describeVoiceInitializationError(error);
     console.error("Natural Spanish voice initialization failed", {
       engine: selectedEngine,
       stage: initializationStage,
