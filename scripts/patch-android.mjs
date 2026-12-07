@@ -24,7 +24,7 @@ fs.writeFileSync(gradleFile, gradle);
 const variablesGradle = path.join(root, "variables.gradle");
 if (fs.existsSync(variablesGradle)) {
   let variables = fs.readFileSync(variablesGradle, "utf8");
-  variables = variables.replace(/minSdkVersion\\s*=\\s*\\d+/, "minSdkVersion = 26");
+  variables = variables.replace(/minSdkVersion\s*=\s*\d+/, "minSdkVersion = 26");
   fs.writeFileSync(variablesGradle, variables);
 }
 
